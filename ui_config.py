@@ -59,6 +59,8 @@ NAV_ROW_RADIUS = 8
 PAGE_MARGINS = (30, 26, 30, 28)
 PAGE_SPACING = 6
 PAGE_DESCRIPTION_GAP = 16
+# Keep settings content at a readable width on maximized displays.
+SETTINGS_CONTENT_MAX_WIDTH = 1180
 CARD_MARGINS = (16, 4, 16, 4)
 CARD_ROW_SPACING = 0
 CARD_RADIUS = 12
@@ -369,6 +371,7 @@ def settings_stylesheet(palette):
         QDialog QWidget {{ font-family: {FONT_FAMILY}; }}
         QStackedWidget#settingsPages {{ background: {p['background']}; }}
         QScrollArea#settingsPageScroll {{ background: {p['background']}; border: none; }}
+        QWidget#settingsPageContent {{ background: {p['background']}; }}
         QWidget#settingsPage {{ background: {p['background']}; }}
         QFrame#settingsControlPanel {{ background: {p['surface']}; border: {SETTINGS_PANEL_BORDER_WIDTH}px solid {p['border']}; border-radius: {SIDEBAR_PANEL_RADIUS}px; }}
         QListWidget#settingsSidebar, QListWidget#settingsSidebar::viewport {{ background: transparent; border: none; }}

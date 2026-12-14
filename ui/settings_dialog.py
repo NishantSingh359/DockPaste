@@ -1004,7 +1004,15 @@ class SettingsDialog(QDialog):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.verticalScrollBar().setSingleStep(appearance.SETTINGS_SCROLL_STEP)
-        scroll.setWidget(page)
+        content = QWidget()
+        content.setObjectName("settingsPageContent")
+        content.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        content_layout = QHBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        page.setMaximumWidth(appearance.SETTINGS_CONTENT_MAX_WIDTH)
+        content_layout.addWidget(page)
+        scroll.setWidget(content)
         self.pages.addWidget(scroll)
 
     @staticmethod
