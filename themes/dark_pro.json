@@ -30,12 +30,13 @@
     "shadow": "rgba(0, 0, 0, .5)"
   },
   "chip": {
+    "shadow_color": "rgba(0, 0, 0, 0.52)",
     "default": "#252525",
-    "border": "#252525",
+    "border": "#303030",
     "hover": "#252525",
-    "hover_border": "#252525",
+    "hover_border": "#303030",
     "pinned": "#252525",
-    "pinned_border": "#252525",
+    "pinned_border": "#303030",
     "pressed": "#252525",
     "text": "#dadada",
     "index": "#606060",

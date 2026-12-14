@@ -213,16 +213,17 @@ class ChipWidget(QWidget):
 
         chip_theme = self.theme.get("chip", {})
         self._chip_height = int(chip_theme.get("height", 32))
-        self.setFixedHeight(self._chip_height)
-        self.setMinimumWidth(self.min_width)
-        self.setMaximumWidth(self.max_width)
+        self._chip_shadow_margin = max(0, int(ui_config.CHIP.get("shadow_margin", 5)))
+        self.setFixedHeight(self._chip_height + 2 * self._chip_shadow_margin)
+        self.setMinimumWidth(self.min_width + 2 * self._chip_shadow_margin)
+        self.setMaximumWidth(self.max_width + 2 * self._chip_shadow_margin)
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.setCursor(Qt.PointingHandCursor)
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.customContextMenuRequested.connect(self.show_context_menu)
 
-        self._base_width = self.min_width
-        self._base_height = self._chip_height
+        self._base_width = self.min_width + 2 * self._chip_shadow_margin
+        self._base_height = self._chip_height + 2 * self._chip_shadow_margin
 
         self.setup_ui()
         self.apply_style()
@@ -243,8 +244,36 @@ class ChipWidget(QWidget):
         self.setAttribute(Qt.WA_StyledBackground, True)
         chip_theme = self.theme.get("chip", {})
 
+        self.surface = QWidget(self)
+        self.surface.setObjectName("chipSurface")
+        self.surface.setAttribute(Qt.WA_StyledBackground, True)
+        self.surface.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        shadow_blur = max(0, int(ui_config.CHIP.get("shadow_blur_radius", 8)))
+        self._chip_shadow_effect = None
+        if shadow_blur > 0:
+            self._chip_shadow_effect = QGraphicsDropShadowEffect(self.surface)
+            self._chip_shadow_effect.setBlurRadius(shadow_blur)
+            self._chip_shadow_effect.setOffset(*ui_config.CHIP.get("shadow_offset", (0, 2)))
+            self._chip_shadow_effect.setColor(
+                parse_color(
+                    chip_theme.get(
+                        "shadow_color",
+                        self.theme.get("shelf", {}).get("shadow", "rgba(0, 0, 0, 0.4)"),
+                    )
+                )
+            )
+            self.surface.setGraphicsEffect(self._chip_shadow_effect)
+        self.surface.lower()
+
         self.layout = QHBoxLayout(self)
-        self.layout.setContentsMargins(*chip_theme.get("padding", [10, 0, 10, 0]))
+        padding = chip_theme.get("padding", [10, 0, 10, 0])
+        margin = self._chip_shadow_margin
+        self.layout.setContentsMargins(
+            padding[0] + margin,
+            padding[1],
+            padding[2] + margin,
+            padding[3],
+        )
         self.layout.setSpacing(int(chip_theme.get("spacing", 8)))
 
         # Give child labels their owner immediately. The link action icon is
@@ -337,8 +366,9 @@ class ChipWidget(QWidget):
             background_state = "default"
             fallback_background = "rgba(35, 35, 35, 1)"
         background_color = chip_theme.get(background_state, fallback_background)
-        self.setStyleSheet(f"""
-            #chip {{
+        self.setStyleSheet("#chip { background: transparent; border: none; }")
+        self.surface.setStyleSheet(f"""
+            #chipSurface {{
                 background-color: {color_to_rgba(background_color)};
                 border: {chip_theme.get("border_width", 1)}px solid {border_color};
                 border-radius: {chip_theme.get("border_radius", 15)}px;
@@ -361,6 +391,15 @@ class ChipWidget(QWidget):
         self.theme = theme
         self.apply_style()
         chip_theme = theme.get("chip", {})
+        if self._chip_shadow_effect is not None:
+            self._chip_shadow_effect.setColor(
+                parse_color(
+                    chip_theme.get(
+                        "shadow_color",
+                        theme.get("shelf", {}).get("shadow", "rgba(0, 0, 0, 0.4)"),
+                    )
+                )
+            )
         self.title.setStyleSheet(f"""
             QLabel {{
                 color: {chip_theme.get("text", "rgba(200, 200, 200, 1)")};
@@ -386,6 +425,11 @@ class ChipWidget(QWidget):
         # File and folder glyphs are tinted pixmaps, so regenerate them when the
         # active theme or accent changes instead of only updating label colors.
         self.update_label()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        margin = self._chip_shadow_margin
+        self.surface.setGeometry(self.rect().adjusted(margin, margin, -margin, -margin))
 
     def set_hovered(self, hovered):
         hovered = bool(hovered)
@@ -451,7 +495,10 @@ class ChipWidget(QWidget):
             if not widget.isHidden()
         ]
         margins = self.layout.contentsMargins()
-        fixed_width = margins.left() + margins.right() + 2 * int(chip_theme.get("border_width", 1))
+        fixed_width = (
+            margins.left() + margins.right() - 2 * self._chip_shadow_margin
+            + 2 * int(chip_theme.get("border_width", 1))
+        )
         fixed_width += int(chip_theme.get("spacing", 8)) * max(0, len(visible_widgets) - 1)
         fixed_width += sum(
             widget.sizeHint().width()
@@ -462,8 +509,8 @@ class ChipWidget(QWidget):
         width = max(self.min_width, min(natural_width, self.max_width))
         title_width = max(0, width - fixed_width)
         self.title.setText(metrics.elidedText(text, Qt.ElideRight, title_width))
-        self._base_width = width
-        self.setFixedWidth(width)
+        self._base_width = width + 2 * self._chip_shadow_margin
+        self.setFixedWidth(self._base_width)
         self.setFixedHeight(self._base_height)
 
     def set_color_preview_enabled(self, enabled):
