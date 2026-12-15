@@ -84,8 +84,6 @@ from animation_config import (
     CHIP_SCROLL_SPEED_MIN,
     CHIP_SCROLL_SPEED_MAX,
     DROP_BORDER_ANIMATION_ENABLED,
-    DROP_BORDER_COLOR_START,
-    DROP_BORDER_COLOR_END,
     DROP_BORDER_ANIMATION_MS,
     DROP_BORDER_ANIMATION_INTERVAL_MS,
     DROP_BORDER_WIDTH,
@@ -174,8 +172,10 @@ class ShelfContainer(QWidget):
 
     def _set_theme_values(self):
         shelf = self.theme.get("shelf", {})
+        settings_palette = self.theme.get("settings", {})
         self.background_color = shelf.get("background", "rgba(20, 20, 20, 1)")
         self.border_color = shelf.get("border", "rgba(255, 255, 255, 0.07)")
+        self.drop_accent_color = QColor(settings_palette.get("accent", "#007AFF"))
         self.shadow_color = shelf.get("shadow", "rgba(0, 0, 0, 0.4)")
         self.height = int(shelf.get("height", 52))
         self.border_width = float(shelf.get("border_width", 1))
@@ -249,12 +249,12 @@ class ShelfContainer(QWidget):
                     gradient = QConicalGradient(
                         rect_f.center(), self._drop_border_angle
                     )
-                    gradient.setColorAt(0.0, parse_color(DROP_BORDER_COLOR_START))
-                    gradient.setColorAt(0.5, parse_color(DROP_BORDER_COLOR_END))
-                    gradient.setColorAt(1.0, parse_color(DROP_BORDER_COLOR_START))
+                    gradient.setColorAt(0.0, self.drop_accent_color.lighter(125))
+                    gradient.setColorAt(0.5, self.drop_accent_color.darker(125))
+                    gradient.setColorAt(1.0, self.drop_accent_color.lighter(125))
                     pen.setBrush(QBrush(gradient))
                 else:
-                    pen.setColor(parse_color(DROP_BORDER_COLOR_START))
+                    pen.setColor(self.drop_accent_color)
             else:
                 pen.setColor(parse_color(self.border_color))
             painter.setPen(pen)
