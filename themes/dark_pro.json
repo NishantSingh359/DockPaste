@@ -21,9 +21,9 @@
     "accent": "#007AFF",
     "danger": "#DE5C5C",
     "white": "#dadada",
-    "switch_off": "#323232",
-    "switch_disabled": "#292929",
-    "disabled_thumb": "#989898"
+    "switch_off": "#404040",
+    "switch_disabled": "#303030",
+    "disabled_thumb": "#a9a9a9"
   },
   "shelf": {
     "background": "#121212",
@@ -50,7 +50,7 @@
     }
   },
   "context_menu": {
-    "background": "#0c0c0c",
+    "background": "#121212",
     "border": "#303030",
     "hover": "#202020",
     "text": "#007AFF",

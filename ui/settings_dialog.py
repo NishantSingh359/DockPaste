@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -1520,19 +1519,61 @@ class SettingsDialog(QDialog):
             self.oversize_warning.setChecked(False)
 
     def _confirm_clear_history(self, callback):
-        dialog = QMessageBox(self)
-        dialog.setIcon(QMessageBox.Icon.NoIcon)
+        dialog = QDialog(self)
+        dialog.setObjectName("clearHistoryDialog")
         dialog.setWindowTitle("Clear All History")
-        dialog.setText("Clear All History?")
-        dialog.setInformativeText("This permanently deletes all saved clips and images.")
-        cancel_button = dialog.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
-        clear_button = dialog.addButton("Clear All History", QMessageBox.ButtonRole.DestructiveRole)
+        dialog.setWindowIcon(self.windowIcon())
+        dialog.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
+        dialog.setFixedWidth(400)
+
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(24, 22, 24, 20)
+        layout.setSpacing(18)
+
+        header = QHBoxLayout()
+        header.setSpacing(14)
+        warning_icon = QLabel("!")
+        warning_icon.setObjectName("clearHistoryWarningIcon")
+        warning_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        warning_icon.setFixedSize(42, 42)
+        header.addWidget(warning_icon, 0, Qt.AlignmentFlag.AlignTop)
+
+        message_layout = QVBoxLayout()
+        message_layout.setSpacing(5)
+        title = QLabel("Clear saved clips and images?")
+        title.setObjectName("clearHistoryTitle")
+        description = QLabel(
+            "This permanently deletes all saved history.\n"
+            "You can’t undo this action."
+        )
+        description.setObjectName("clearHistoryDescription")
+        description.setWordWrap(True)
+        message_layout.addWidget(title)
+        message_layout.addWidget(description)
+        header.addLayout(message_layout, 1)
+        layout.addLayout(header)
+
+        divider = QFrame()
+        divider.setObjectName("clearHistoryDivider")
+        divider.setFixedHeight(1)
+        layout.addWidget(divider)
+
+        buttons = QHBoxLayout()
+        buttons.setSpacing(10)
+        buttons.addStretch(1)
+        cancel_button = QPushButton("Cancel")
+        cancel_button.setObjectName("cancelClearButton")
+        clear_button = QPushButton("Clear All History")
         clear_button.setObjectName("confirmClearButton")
-        dialog.setDefaultButton(cancel_button)
-        dialog.setEscapeButton(cancel_button)
+        buttons.addWidget(cancel_button)
+        buttons.addWidget(clear_button)
+        layout.addLayout(buttons)
+
+        cancel_button.clicked.connect(dialog.reject)
+        clear_button.clicked.connect(dialog.accept)
+        cancel_button.setDefault(True)
         dialog.setStyleSheet(appearance.confirmation_stylesheet(self._theme_palette))
-        dialog.exec()
-        if dialog.clickedButton() is clear_button:
+        if dialog.exec() == QDialog.DialogCode.Accepted:
             callback()
 
 
@@ -1548,7 +1589,6 @@ class MacSwitch(QCheckBox):
         self._disabled_color = QColor(palette["switch_disabled"])
         self._disabled_thumb_color = QColor(palette["disabled_thumb"])
         self.setFixedSize(*appearance.SWITCH_SIZE)
-        self._hovered = False
         self._thumb_position = float(appearance.SWITCH_THUMB_X["off"])
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._thumb_animation = QPropertyAnimation(self, b"thumbPosition", self)
@@ -1585,16 +1625,6 @@ class MacSwitch(QCheckBox):
         # The full capsule should respond, including clicks around the thumb.
         return self.rect().contains(position)
 
-    def enterEvent(self, event):
-        self._hovered = True
-        self.update()
-        super().enterEvent(event)
-
-    def leaveEvent(self, event):
-        self._hovered = False
-        self.update()
-        super().leaveEvent(event)
-
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -1605,12 +1635,8 @@ class MacSwitch(QCheckBox):
             -appearance.SWITCH_INSET,
         )
         if self.isEnabled():
-            track_color = (
-                self._on_color
-                if self.isChecked()
-                else self._off_color.lighter(appearance.SWITCH_HOVER_LIGHTEN) if self._hovered else self._off_color
-            )
-            border_color = self._on_color if self.isChecked() or self.hasFocus() else self._border_color
+            track_color = self._on_color if self.isChecked() else self._off_color
+            border_color = self._on_color if self.isChecked() else self._border_color
             thumb_color = self._thumb_color
         else:
             track_color = self._disabled_color

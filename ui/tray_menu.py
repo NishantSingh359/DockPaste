@@ -122,9 +122,31 @@ def menu_stylesheet(palette=None):
     """
 
 
-def style_menu(menu, actions, palette=None):
-    """Apply the shared appearance and blue/white hover icon states."""
+def style_menu(menu, actions, palette=None, accent_color=None):
+    """Apply the shared appearance and accent/white hover icon states."""
     p = palette or PALETTE
+    icon_accent = accent_color or p["accent"]
+
+    # The menu is restyled when themes or accent colors change. Disconnect the
+    # previous callbacks first so they cannot restore icons rendered with an
+    # earlier palette.
+    old_hover_handler = getattr(menu, "_tray_menu_hover_handler", None)
+    old_reset_handler = getattr(menu, "_tray_menu_reset_handler", None)
+    if old_hover_handler is not None:
+        try:
+            menu.hovered.disconnect(old_hover_handler)
+        except (RuntimeError, TypeError):
+            pass
+    if old_reset_handler is not None:
+        try:
+            menu.aboutToHide.disconnect(old_reset_handler)
+        except (RuntimeError, TypeError):
+            pass
+    old_resetter = getattr(menu, "_tray_menu_icon_state_resetter", None)
+    if old_resetter is not None:
+        menu.removeEventFilter(old_resetter)
+        old_resetter.deleteLater()
+
     menu_style = TrayMenuStyle("Fusion")
     menu_style.setParent(menu)
     menu.setStyle(menu_style)
@@ -134,7 +156,7 @@ def style_menu(menu, actions, palette=None):
     menu.setFixedWidth(MENU_WIDTH)
     icons = {
         action: (
-            create_icon(name, p["accent"]),
+            create_icon(name, icon_accent),
             create_icon(name, p["selected_text"]),
         )
         for action, name in actions.items()
@@ -146,8 +168,13 @@ def style_menu(menu, actions, palette=None):
         for action, (normal, active) in icons.items():
             action.setIcon(active if action is hovered_action else normal)
 
+    def reset_hovered_icon():
+        set_hovered_icon(None)
+
     menu.hovered.connect(set_hovered_icon)
-    menu.aboutToHide.connect(lambda: set_hovered_icon(None))
+    menu.aboutToHide.connect(reset_hovered_icon)
     icon_state_resetter = _MenuIconStateResetter(set_hovered_icon, menu)
     menu.installEventFilter(icon_state_resetter)
+    menu._tray_menu_hover_handler = set_hovered_icon
+    menu._tray_menu_reset_handler = reset_hovered_icon
     menu._tray_menu_icon_state_resetter = icon_state_resetter

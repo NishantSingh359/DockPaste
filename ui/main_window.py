@@ -1874,6 +1874,7 @@ class MainWindow(QWidget):
                 self.tray_icon.contextMenu(),
                 self._tray_menu_actions,
                 self.theme.get("tray_menu", {}),
+                accent_color=self.accent_color,
             )
 
     def _apply_empty_theme(self):
@@ -2038,6 +2039,7 @@ class MainWindow(QWidget):
             tray_menu,
             self._tray_menu_actions,
             self.theme.get("tray_menu", {}),
+            accent_color=self.accent_color,
         )
         self.tray_icon.setContextMenu(tray_menu)
         self.tray_icon.show()

@@ -82,7 +82,6 @@ CLEAR_BUTTON_RADIUS = 8
 CLEAR_BUTTON_PADDING = (8, 12)
 CONFIRMATION_BUTTON_RADIUS = 7
 CONFIRMATION_BUTTON_PADDING = (7, 14)
-CONFIRMATION_BUTTON_MIN_WIDTH = 76
 CONFIRMATION_BUTTON_WEIGHT = 500
 SETTINGS_PANEL_BORDER_WIDTH = 1
 SETTINGS_CARD_BORDER_WIDTH = 1
@@ -106,7 +105,6 @@ SWITCH_THUMB_SIZE = 18
 SWITCH_THUMB_X = {"off": 3, "on": 21}
 SWITCH_INSET = 1
 SWITCH_BORDER_WIDTH = 1
-SWITCH_HOVER_LIGHTEN = 115
 SWITCH_ANIMATION_MS = 150
 
 # Semantic settings navigation icon paths.
@@ -292,6 +290,7 @@ PREVIEW = {
     "padding": (10, 12),
     "font_size": 13,
 }
+
 TEXT_PREVIEW = {
     "font_family": "Inter",
     "font_size": 13,
@@ -442,10 +441,14 @@ def settings_stylesheet(palette):
 def confirmation_stylesheet(palette):
     p = palette
     return f"""
-        QMessageBox {{ background: {p['background']}; color: {p['text']}; font-family: {FONT_FAMILY}; font-size: {FONT['dialog_size']}px; }}
-        QMessageBox QLabel {{ color: {p['text']}; font-family: {FONT_FAMILY}; font-size: {FONT['dialog_size']}px; }}
-        QMessageBox QPushButton {{ color: {p['text']}; background: {p['surface']}; border: {BUTTON_BORDER_WIDTH}px solid {p['border']}; border-radius: {CONFIRMATION_BUTTON_RADIUS}px; padding: {CONFIRMATION_BUTTON_PADDING[0]}px {CONFIRMATION_BUTTON_PADDING[1]}px; min-width: {CONFIRMATION_BUTTON_MIN_WIDTH}px; font-family: {FONT_FAMILY}; font-size: {FONT['dialog_size']}px; font-weight: {CONFIRMATION_BUTTON_WEIGHT}; }}
-        QMessageBox QPushButton:hover {{ background: {p['surface_hover']}; }}
-        QMessageBox QPushButton:focus {{ border-color: {p['control_focus_border']}; outline: none; }}
-        QMessageBox QPushButton#confirmClearButton {{ color: {p['danger']}; }}
+        QDialog#clearHistoryDialog {{ background: {p['background']}; color: {p['text']}; font-family: {FONT_FAMILY}; }}
+        QLabel#clearHistoryWarningIcon {{ color: {p['danger']}; background: {p['surface']}; border: {BUTTON_BORDER_WIDTH}px solid {p['danger']}; border-radius: 21px; font-size: 23px; font-weight: 700; }}
+        QLabel#clearHistoryTitle {{ color: {p['text']}; font-family: {FONT_FAMILY}; font-size: 17px; font-weight: 600; }}
+        QLabel#clearHistoryDescription {{ color: {p['secondary_text']}; font-family: {FONT_FAMILY}; font-size: {FONT['dialog_size']}px; }}
+        QFrame#clearHistoryDivider {{ background: {p['border']}; border: none; }}
+        QPushButton#cancelClearButton, QPushButton#confirmClearButton {{ background: {p['surface']}; border: {BUTTON_BORDER_WIDTH}px solid {p['control_border']}; border-radius: {CONFIRMATION_BUTTON_RADIUS}px; padding: {CONFIRMATION_BUTTON_PADDING[0]}px {CONFIRMATION_BUTTON_PADDING[1]}px; min-width: 88px; min-height: 22px; font-family: {FONT_FAMILY}; font-size: {FONT['dialog_size']}px; font-weight: {CONFIRMATION_BUTTON_WEIGHT}; }}
+        QPushButton#cancelClearButton {{ color: {p['text']}; }}
+        QPushButton#confirmClearButton {{ color: {p['danger']}; border-color: {p['danger']}; font-weight: 600; }}
+        QPushButton#cancelClearButton:hover, QPushButton#confirmClearButton:hover {{ background: {p['surface_hover']}; }}
+        QPushButton:focus {{ outline: none; }}
     """
