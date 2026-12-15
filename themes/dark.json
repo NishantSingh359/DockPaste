@@ -46,7 +46,7 @@
     "folder_icon_color": "#0071E3",
     "color_preview_border_color": "rgba(255, 255, 255, 0.25)",
     "thumbnail": {
-      "shadow_color": "rgba(0, 0, 0, 0.45)"
+      "shadow_color": "rgba(0, 0, 0, 0.25)"
     }
   },
   "context_menu": {

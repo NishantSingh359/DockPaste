@@ -426,7 +426,7 @@ def settings_stylesheet(palette):
         QListWidget#excludedAppsResults::item:hover, QListWidget#excludedAppsResults::item:selected {{ background: {p['surface_hover']}; }}
         QFrame#excludedAppsDivider {{ background: {p['border']}; border: none; }}
         QFrame#excludedAppRow {{ background: {p['surface']}; border: 1px solid {p['border']}; border-radius: 18px; }}
-        QLabel#excludedAppName {{ color: {p['text']}; font-size: 18px; font-weight: 500; }}
+        QLabel#excludedAppName {{ color: {p['secondary_text']}; font-size: 18px; font-weight: 500; }}
         QLabel#excludedAppFallbackIcon {{ color: {p['white']}; background: {p['accent']}; border: none; border-radius: 9px; font-size: 18px; font-weight: 700; }}
         QPushButton#removeExcludedAppButton {{ color: {p['secondary_text']}; background: {p['surface_hover']}; border: none; border-radius: 9px; font-size: 24px; padding: 0; padding-bottom: 3px; }}
         QPushButton#removeExcludedAppButton:hover {{ color: {p['text']}; background: {p['control_hover_background']}; }}

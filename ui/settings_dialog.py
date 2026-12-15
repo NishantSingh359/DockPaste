@@ -144,9 +144,10 @@ class ThemeOptionButton(QPushButton):
         self.theme_id = theme_id
         self._preview_colors = dict(preview_colors)
         self._text_color = QColor(palette["text"])
-        self._border_color = QColor(palette["border"])
+        self._border_color = QColor(palette.get("control_focus_border", palette["border"]))
         self._accent_color = QColor(palette["accent"])
         self._surface_color = QColor(palette["surface"])
+        self._hover_surface_color = QColor(palette["surface_hover"])
         self._hovered = False
         self._title = title
         self.setCheckable(True)
@@ -157,9 +158,10 @@ class ThemeOptionButton(QPushButton):
 
     def set_palette(self, palette, preview_colors=None):
         self._text_color = QColor(palette["text"])
-        self._border_color = QColor(palette["border"])
+        self._border_color = QColor(palette.get("control_focus_border", palette["border"]))
         self._accent_color = QColor(palette["accent"])
         self._surface_color = QColor(palette["surface"])
+        self._hover_surface_color = QColor(palette["surface_hover"])
         if preview_colors is not None:
             self._preview_colors = dict(preview_colors)
         self.update()
@@ -179,12 +181,15 @@ class ThemeOptionButton(QPushButton):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         cfg = appearance.THEME_PICKER
         option_rect = self.rect().adjusted(1, 1, -1, -1)
-        outline = self._accent_color if self.isChecked() else self._border_color
+        outline = QColor(self._accent_color if self.isChecked() else self._border_color)
         if self._hovered and not self.isChecked():
-            outline = QColor(self._text_color)
-            outline.setAlpha(100)
-        painter.setPen(QPen(outline, 1.5 if self.isChecked() else 1))
-        painter.setBrush(self._surface_color)
+            outline = QColor(self._accent_color)
+            outline.setAlpha(150)
+        painter.setPen(QPen(outline, 2 if self.isChecked() else 1.25))
+        painter.setBrush(
+            self._hover_surface_color if self._hovered and not self.isChecked()
+            else self._surface_color
+        )
         painter.drawRoundedRect(option_rect, cfg["option_radius"], cfg["option_radius"])
 
         preview = option_rect.adjusted(
@@ -333,12 +338,17 @@ class ShelfPositionButton(QPushButton):
         cfg = appearance.SHELF_POSITION_PICKER
         p = self._palette
         card = self.rect().adjusted(1, 1, -1, -1)
-        outline = QColor(p["accent"] if self.isChecked() else p["border"])
+        outline = QColor(
+            p["accent"] if self.isChecked()
+            else p.get("control_focus_border", p["border"])
+        )
         if self._hovered and not self.isChecked():
-            outline = QColor(p["text"])
-            outline.setAlpha(100)
-        painter.setPen(QPen(outline, 1.5 if self.isChecked() else 1))
-        painter.setBrush(QColor(p["surface"]))
+            outline = QColor(p["accent"])
+            outline.setAlpha(150)
+        painter.setPen(QPen(outline, 2 if self.isChecked() else 1.25))
+        painter.setBrush(
+            QColor(p["surface_hover"] if self._hovered and not self.isChecked() else p["surface"])
+        )
         painter.drawRoundedRect(card, cfg["option_radius"], cfg["option_radius"])
 
         preview = card.adjusted(
