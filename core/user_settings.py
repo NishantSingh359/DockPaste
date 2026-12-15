@@ -25,6 +25,10 @@ from config import (
     clip_indexing,
     COLOR_PREVIEW_ENABLED,
 )
+from core.shelf_hotkey import (
+    DEFAULT_SHELF_TOGGLE_SHORTCUT,
+    normalize_shelf_toggle_shortcut,
+)
 from utils.app_logging import log_exception
 
 
@@ -88,6 +92,7 @@ SETTING_SPECS = {
     "close_to_tray_enabled": SettingSpec(bool, True),
     "start_with_windows_enabled": SettingSpec(bool, False),
     "excluded_apps": SettingSpec(list, []),
+    "shelf_toggle_shortcut": SettingSpec(str, DEFAULT_SHELF_TOGGLE_SHORTCUT),
     "chip_min_width": SettingSpec(
         int, CHIP_MIN_WIDTH, CHIP_WIDTH_MIN_LIMIT, CHIP_WIDTH_MAX_LIMIT
     ),
@@ -129,6 +134,9 @@ class UserSettingsStore:
             key: spec.normalize(values.get(key, spec.default))
             for key, spec in SETTING_SPECS.items()
         }
+        normalized["shelf_toggle_shortcut"] = normalize_shelf_toggle_shortcut(
+            normalized["shelf_toggle_shortcut"]
+        )
         if normalized["chip_max_width"] < normalized["chip_min_width"]:
             normalized["chip_max_width"] = normalized["chip_min_width"]
         if not normalized["prevent_oversize_items_enabled"]:

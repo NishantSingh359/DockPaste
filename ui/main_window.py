@@ -54,6 +54,11 @@ from core.database import detect_type
 from core.dragdrop_handler import DragDropHandler
 from core.favicon_service import shutdown_favicon_service
 from core.paste_controller import PasteController
+from core.shelf_hotkey import (
+    DEFAULT_SHELF_TOGGLE_SHORTCUT,
+    normalize_shelf_toggle_shortcut,
+    shelf_toggle_key_vk,
+)
 from core.user_settings import UserSettingsStore
 from ui.chip_bar import ChipBar
 from ui.chip_widget import ChipContextMenu, ChipWidget
@@ -335,6 +340,7 @@ class MainWindow(QWidget):
         self.shelf_width_ratio = float(shelf_theme.get("width_ratio", SHELF_WIDTH_RATIO))
         self.shelf_top_margin = SHELF_TOP_MARGIN
         self.shelf_position = "Top"
+        self.shelf_toggle_shortcut = DEFAULT_SHELF_TOGGLE_SHORTCUT
         self._next_chip_number = 1
         self._settings_dialog = None
         self._oversized_item_popup = None
@@ -1967,6 +1973,7 @@ class MainWindow(QWidget):
                 if self.history_retention_days == 30:
                     self.history_retention_days = CLIPBOARD_HISTORY_RETENTION_DAYS
             self.shelf_position = settings["shelf_position"]
+            self.shelf_toggle_shortcut = settings["shelf_toggle_shortcut"]
             self.shelf_top_margin = settings["shelf_top_margin"]
             if needs_sizing_defaults_migration:
                 self.chip_min_width = CHIP_MIN_WIDTH
@@ -2006,6 +2013,7 @@ class MainWindow(QWidget):
                 "shelf_width_ratio": self.shelf_width_ratio,
                 "shelf_top_margin": self.shelf_top_margin,
                 "shelf_position": self.shelf_position,
+                "shelf_toggle_shortcut": self.shelf_toggle_shortcut,
                 "theme": self.theme_name,
                 "accent_color": self.accent_color,
                 "chip_width_defaults_version": CHIP_WIDTH_DEFAULTS_VERSION,
@@ -2067,6 +2075,7 @@ class MainWindow(QWidget):
             shelf_width_ratio=self.shelf_width_ratio,
             shelf_top_margin=self.shelf_top_margin,
             shelf_position=self.shelf_position,
+            shelf_toggle_shortcut=self.shelf_toggle_shortcut,
             history_dates=sorted(
                 set(self.clipboard_manager.get_db().get_available_dates())
                 | {date.today().isoformat()},
@@ -2108,6 +2117,7 @@ class MainWindow(QWidget):
             on_shelf_width_ratio=self.set_shelf_width_ratio,
             on_shelf_top_margin=self.set_shelf_top_margin,
             on_shelf_position=self.set_shelf_position,
+            on_shelf_toggle_shortcut=self.set_shelf_toggle_shortcut,
             on_history_date=self.set_history_date_filter,
             on_history_retention_days=self.set_history_retention_days,
             on_clear_all_history=self.clear_all_history,
@@ -2217,6 +2227,10 @@ class MainWindow(QWidget):
             self.animate_to(self.open_pos)
         else:
             self.move(self.hidden_pos)
+        self._save_context_menu_settings()
+
+    def set_shelf_toggle_shortcut(self, shortcut):
+        self.shelf_toggle_shortcut = normalize_shelf_toggle_shortcut(shortcut)
         self._save_context_menu_settings()
 
     def set_shelf_top_margin(self, margin):
@@ -2464,6 +2478,13 @@ class MainWindow(QWidget):
 
     @safe_slot("Failed to check toggle hotkey")
     def check_toggle_hotkey(self):
+        if (
+            self._settings_dialog is not None
+            and self._settings_dialog.isVisible()
+            and self._settings_dialog.shelf_toggle_shortcut.is_capturing
+        ):
+            self._hotkey_was_down = self.is_toggle_hotkey_down()
+            return
         is_down = self.is_toggle_hotkey_down()
         if is_down and not self._hotkey_was_down:
             self.toggle_shelf_pin()
@@ -2473,17 +2494,26 @@ class MainWindow(QWidget):
     def is_toggle_hotkey_down(self):
         if sys.platform != "win32":
             return False
+        shortcut = normalize_shelf_toggle_shortcut(self.shelf_toggle_shortcut)
+        modifiers = set(shortcut.split("+"))
 
-        ctrl_pressed = (
-            ctypes.windll.user32.GetAsyncKeyState(0x11) & 0x8000
-            or ctypes.windll.user32.GetAsyncKeyState(0xA2) & 0x8000
-            or ctypes.windll.user32.GetAsyncKeyState(0xA3) & 0x8000
-        )
-        win_pressed = (
-            ctypes.windll.user32.GetAsyncKeyState(0x5B) & 0x8000
-            or ctypes.windll.user32.GetAsyncKeyState(0x5C) & 0x8000
-        )
-        return bool(ctrl_pressed and win_pressed)
+        def key_is_down(*virtual_keys):
+            return any(
+                ctypes.windll.user32.GetAsyncKeyState(virtual_key) & 0x8000
+                for virtual_key in virtual_keys
+            )
+
+        modifier_state = {
+            "ctrl": key_is_down(0x11, 0xA2, 0xA3),
+            "alt": key_is_down(0x12, 0xA4, 0xA5),
+            "shift": key_is_down(0x10, 0xA0, 0xA1),
+            "win": key_is_down(0x5B, 0x5C),
+        }
+        if any(modifier_state[name] != (name in modifiers) for name in modifier_state):
+            return False
+
+        key_virtual_key = shelf_toggle_key_vk(shortcut)
+        return True if key_virtual_key is None else key_is_down(key_virtual_key)
 
     def animate_to(self, target, duration=None, easing_curve=QEasingCurve.OutCubic):
         if self._target_pos == target:

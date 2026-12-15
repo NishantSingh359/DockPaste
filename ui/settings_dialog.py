@@ -41,6 +41,10 @@ from config import (
     SHELF_WIDTH_RATIO_MIN,
 )
 from animation_config import CHIP_SCROLL_SPEED_MIN, CHIP_SCROLL_SPEED_MAX
+from core.shelf_hotkey import (
+    format_shelf_toggle_shortcut,
+    normalize_shelf_toggle_shortcut,
+)
 import ui_config as appearance
 from ui.loading_ripple import LoadingRipple
 
@@ -446,6 +450,138 @@ class HistoryDateSlider(QSlider):
             painter.drawEllipse(QPoint(round(x), center_y), radius, radius)
 
 
+class ShortcutCaptureButton(QPushButton):
+    shortcutChanged = Signal(str)
+
+    _MODIFIER_KEYS = {
+        Qt.Key.Key_Control: "ctrl",
+        Qt.Key.Key_Alt: "alt",
+        Qt.Key.Key_Shift: "shift",
+        Qt.Key.Key_Meta: "win",
+    }
+
+    def __init__(self, shortcut, parent=None):
+        super().__init__(parent)
+        self.setObjectName("supportLinkButton")
+        self.setMinimumWidth(max(appearance.CONTROL_MIN_WIDTH, 170))
+        self._shortcut = normalize_shelf_toggle_shortcut(shortcut)
+        self._capturing = False
+        self._pressed_modifiers = set()
+        self.setToolTip("Click to record a shortcut. Press Escape to cancel.")
+        self._show_shortcut()
+        self.clicked.connect(self.begin_capture)
+
+    @property
+    def is_capturing(self):
+        return self._capturing
+
+    def begin_capture(self):
+        self._capturing = True
+        self._pressed_modifiers.clear()
+        self.setText("Press shortcut…")
+        self.setFocus(Qt.FocusReason.MouseFocusReason)
+        self.grabKeyboard()
+
+    def keyPressEvent(self, event):
+        if not self._capturing:
+            super().keyPressEvent(event)
+            return
+
+        key = event.key()
+        if key == Qt.Key.Key_Escape and not event.modifiers():
+            self._finish_capture()
+            event.accept()
+            return
+
+        self._pressed_modifiers.update(self._modifiers_from_event(event.modifiers()))
+        modifier = self._MODIFIER_KEYS.get(key)
+        if modifier:
+            self._pressed_modifiers.add(modifier)
+            event.accept()
+            return
+
+        key_name = self._key_name(key)
+        modifiers = self._modifiers_from_event(event.modifiers()) | self._pressed_modifiers
+        if key_name and modifiers:
+            ordered = [name for name in ("ctrl", "alt", "shift", "win") if name in modifiers]
+            self._save_shortcut("+".join((*ordered, key_name)))
+        elif key_name:
+            self.setText("Add a modifier key")
+        event.accept()
+
+    def keyReleaseEvent(self, event):
+        if self._capturing:
+            if (
+                event.key() in self._MODIFIER_KEYS
+                and self._pressed_modifiers == {"ctrl", "win"}
+            ):
+                self._save_shortcut("ctrl+win")
+            event.accept()
+            return
+        super().keyReleaseEvent(event)
+
+    def hideEvent(self, event):
+        if self._capturing:
+            self._finish_capture()
+        super().hideEvent(event)
+
+    def _save_shortcut(self, shortcut):
+        normalized = normalize_shelf_toggle_shortcut(shortcut)
+        self._shortcut = normalized
+        self._finish_capture()
+        self.shortcutChanged.emit(normalized)
+
+    def _finish_capture(self):
+        was_capturing = self._capturing
+        self._capturing = False
+        self._pressed_modifiers.clear()
+        if was_capturing and QWidget.keyboardGrabber() is self:
+            self.releaseKeyboard()
+        self._show_shortcut()
+
+    def _show_shortcut(self):
+        self.setText(format_shelf_toggle_shortcut(self._shortcut))
+
+    @staticmethod
+    def _modifiers_from_event(modifiers):
+        names = set()
+        if modifiers & Qt.KeyboardModifier.ControlModifier:
+            names.add("ctrl")
+        if modifiers & Qt.KeyboardModifier.AltModifier:
+            names.add("alt")
+        if modifiers & Qt.KeyboardModifier.ShiftModifier:
+            names.add("shift")
+        if modifiers & Qt.KeyboardModifier.MetaModifier:
+            names.add("win")
+        return names
+
+    @staticmethod
+    def _key_name(key):
+        if Qt.Key.Key_A <= key <= Qt.Key.Key_Z:
+            return chr(key).lower()
+        if Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
+            return chr(key)
+        if Qt.Key.Key_F1 <= key <= Qt.Key.Key_F24:
+            return f"f{key - Qt.Key.Key_F1 + 1}"
+        return {
+            Qt.Key.Key_Backspace: "backspace",
+            Qt.Key.Key_Delete: "delete",
+            Qt.Key.Key_Down: "down",
+            Qt.Key.Key_End: "end",
+            Qt.Key.Key_Enter: "enter",
+            Qt.Key.Key_Return: "enter",
+            Qt.Key.Key_Home: "home",
+            Qt.Key.Key_Insert: "insert",
+            Qt.Key.Key_Left: "left",
+            Qt.Key.Key_PageDown: "pagedown",
+            Qt.Key.Key_PageUp: "pageup",
+            Qt.Key.Key_Right: "right",
+            Qt.Key.Key_Space: "space",
+            Qt.Key.Key_Tab: "tab",
+            Qt.Key.Key_Up: "up",
+        }.get(key)
+
+
 class SettingsDialog(QDialog):
     def __init__(
         self,
@@ -469,6 +605,7 @@ class SettingsDialog(QDialog):
         shelf_width_ratio,
         shelf_top_margin,
         shelf_position,
+        shelf_toggle_shortcut,
         theme_name,
         available_themes,
         theme_previews,
@@ -500,6 +637,7 @@ class SettingsDialog(QDialog):
         on_shelf_width_ratio,
         on_shelf_top_margin,
         on_shelf_position,
+        on_shelf_toggle_shortcut,
         on_history_date,
         on_history_retention_days,
         on_clear_all_history,
@@ -724,6 +862,14 @@ class SettingsDialog(QDialog):
         )
         self.color_preview = self._add_switch(
             appearance_card, "Show Color Previews", "Show a swatch for copied color values.", color_preview_enabled, on_color_preview
+        )
+        self.shelf_toggle_shortcut = ShortcutCaptureButton(shelf_toggle_shortcut)
+        self.shelf_toggle_shortcut.shortcutChanged.connect(on_shelf_toggle_shortcut)
+        self._add_control_row(
+            appearance_card,
+            "Pin/Unpin Shelf Shortcut",
+            "Click the shortcut, then press a key combination to change it.",
+            self.shelf_toggle_shortcut,
         )
         self.clip_scroll_speed = self._spin(
             clip_scroll_speed,
