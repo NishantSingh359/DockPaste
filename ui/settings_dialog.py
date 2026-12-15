@@ -1,6 +1,6 @@
 from datetime import date
 
-from PySide6.QtCore import QEasingCurve, QPoint, QRect, Property, QPropertyAnimation, QSize, Qt, Signal, QByteArray, QUrl
+from PySide6.QtCore import QEasingCurve, QPoint, QRect, Property, QPropertyAnimation, QSize, Qt, Signal, QByteArray, QUrl, QFileInfo
 from PySide6.QtGui import QDesktopServices, QColor, QFont, QFontDatabase, QIcon, QLinearGradient, QPainter, QPen
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
@@ -10,9 +10,11 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QDialog,
     QDoubleSpinBox,
+    QFileIconProvider,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMessageBox,
@@ -23,6 +25,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QStyle,
     QStyleOptionSlider,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -474,6 +477,8 @@ class SettingsDialog(QDialog):
         history_dates,
         selected_history_date,
         history_retention_days,
+        excluded_apps,
+        available_apps,
         history_loading=False,
         theme,
         on_show_on_hover,
@@ -498,6 +503,7 @@ class SettingsDialog(QDialog):
         on_history_date,
         on_history_retention_days,
         on_clear_all_history,
+        on_excluded_apps,
         on_theme,
         on_accent_color,
         parent=None,
@@ -549,6 +555,7 @@ class SettingsDialog(QDialog):
             ("general", "General"),
             ("appearance", "Appearance"),
             ("history", "History"),
+            ("apps", "Excluded Apps"),
             ("support", "Support"),
             ("about", "About"),
         ):
@@ -826,6 +833,99 @@ class SettingsDialog(QDialog):
         self.set_history_loading(history_loading)
         self._add_page(history)
 
+        excluded_apps_page = self._new_page(
+            "Excluded Apps",
+            "Choose which apps DockPaste should ignore when they copy content.",
+        )
+        self.excluded_apps_search = QLineEdit()
+        self.excluded_apps_search.setObjectName("excludedAppsSearch")
+        self.excluded_apps_search.setPlaceholderText("Search installed apps")
+        self.excluded_apps_search.setAccessibleName("Search installed apps to exclude")
+        self.excluded_apps_search_field = QFrame()
+        self.excluded_apps_search_field.setObjectName("excludedAppsSearchField")
+        search_field_layout = QHBoxLayout(self.excluded_apps_search_field)
+        search_field_layout.setContentsMargins(18, 0, 10, 0)
+        search_field_layout.setSpacing(8)
+        search_field_layout.addWidget(self.excluded_apps_search, 1)
+        self.excluded_apps_clear_button = QToolButton()
+        self.excluded_apps_clear_button.setObjectName("excludedAppsClearButton")
+        self.excluded_apps_clear_button.setText("×")
+        self.excluded_apps_clear_button.setFixedSize(30, 30)
+        self.excluded_apps_clear_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.excluded_apps_clear_button.setAccessibleName("Clear app search")
+        self.excluded_apps_clear_button.setVisible(False)
+        self.excluded_apps_clear_button.clicked.connect(self.excluded_apps_search.clear)
+        self.excluded_apps_search.textChanged.connect(
+            lambda text: self.excluded_apps_clear_button.setVisible(bool(text))
+        )
+        search_field_layout.addWidget(self.excluded_apps_clear_button)
+        excluded_apps_page.layout().addWidget(self.excluded_apps_search_field)
+        divider = QFrame()
+        divider.setObjectName("excludedAppsDivider")
+        divider.setFixedHeight(1)
+        excluded_apps_page.layout().addSpacing(18)
+        excluded_apps_page.layout().addWidget(divider)
+        excluded_apps_page.layout().addSpacing(18)
+
+        self._app_icon_provider = QFileIconProvider()
+        self._available_apps_by_executable = {
+            str(app.get("executable", "")).strip().casefold(): app
+            for app in available_apps
+            if str(app.get("executable", "")).strip()
+        }
+        selected_executables = {
+            str(executable).strip().casefold()
+            for executable in excluded_apps
+            if str(executable).strip()
+        }
+        self._excluded_executables = selected_executables
+
+        self.excluded_apps_results = QListWidget()
+        self.excluded_apps_results.setObjectName("excludedAppsResults")
+        self.excluded_apps_results.setIconSize(QSize(28, 28))
+        self.excluded_apps_results.setMaximumHeight(250)
+        self.excluded_apps_results.setVerticalScrollMode(
+            QAbstractItemView.ScrollMode.ScrollPerPixel
+        )
+        self.excluded_apps_results.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        self.excluded_apps_results.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        self._loaded_excluded_result_icons = set()
+        for app in sorted(
+            self._available_apps_by_executable.values(),
+            key=lambda item: (
+                str(item["name"]).casefold(),
+                str(item["executable"]).casefold(),
+            ),
+        ):
+            executable = str(app["executable"]).strip().casefold()
+            item = QListWidgetItem(str(app["name"]))
+            item.setData(Qt.ItemDataRole.UserRole, executable)
+            self.excluded_apps_results.addItem(item)
+        self.excluded_apps_page_layout = excluded_apps_page.layout()
+        self.excluded_apps_page_layout.addWidget(self.excluded_apps_results)
+        self.excluded_apps_empty = QLabel()
+        self.excluded_apps_empty.setObjectName("settingDescription")
+        self.excluded_apps_empty.setWordWrap(True)
+        self.excluded_apps_page_layout.addWidget(self.excluded_apps_empty)
+        self.excluded_apps_page_layout.addSpacing(12)
+        self.excluded_apps_rows = QWidget()
+        self.excluded_apps_rows.setObjectName("excludedAppsRows")
+        self.excluded_apps_rows_layout = QVBoxLayout(self.excluded_apps_rows)
+        self.excluded_apps_rows_layout.setContentsMargins(0, 0, 0, 0)
+        self.excluded_apps_rows_layout.setSpacing(12)
+        self.excluded_apps_page_layout.addWidget(self.excluded_apps_rows)
+        self.excluded_apps_page_layout.addStretch(1)
+        self._on_excluded_apps = on_excluded_apps
+        self.excluded_apps_search.textChanged.connect(self._filter_excluded_apps)
+        self.excluded_apps_results.itemClicked.connect(self._add_excluded_app)
+        self._render_excluded_apps()
+        self._filter_excluded_apps("")
+        self._add_page(excluded_apps_page)
+
         support = self._new_page("Support", "Support DockPaste and help the project grow.")
         support_card = self._card(support)
         support_links = (
@@ -939,6 +1039,113 @@ class SettingsDialog(QDialog):
         except (TypeError, ValueError):
             pass
         self.history_date_label.setText(history_date)
+
+    def _filter_excluded_apps(self, query):
+        query = str(query).strip().casefold()
+        visible_count = 0
+        for index in range(self.excluded_apps_results.count()):
+            item = self.excluded_apps_results.item(index)
+            executable = str(item.data(Qt.ItemDataRole.UserRole) or "")
+            app = self._available_apps_by_executable.get(executable, {})
+            name = str(app.get("name", ""))
+            matches = (
+                bool(query)
+                and executable not in self._excluded_executables
+                and (query in name.casefold() or query in executable)
+            )
+            if matches and executable not in self._loaded_excluded_result_icons:
+                icon_path = app.get("icon_path")
+                if icon_path:
+                    item.setIcon(self._app_icon_provider.icon(QFileInfo(icon_path)))
+                self._loaded_excluded_result_icons.add(executable)
+            item.setHidden(not matches)
+            visible_count += int(matches)
+        self.excluded_apps_results.setVisible(bool(query and visible_count))
+        show_empty = (bool(query) and visible_count == 0) or (
+            not query and not self._excluded_executables
+        )
+        self.excluded_apps_empty.setText(
+            "No apps match your search."
+            if query
+            else "No apps excluded yet. Search above to add an app."
+        )
+        self.excluded_apps_empty.setVisible(show_empty)
+
+    def _render_excluded_apps(self):
+        while self.excluded_apps_rows_layout.count():
+            item = self.excluded_apps_rows_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+
+        apps = [
+            self._available_apps_by_executable.get(
+                executable,
+                {
+                    "name": f"Unavailable app ({executable})",
+                    "executable": executable,
+                },
+            )
+            for executable in self._excluded_executables
+        ]
+        apps.sort(key=lambda app: (str(app["name"]).casefold(), str(app["executable"]).casefold()))
+        for app in apps:
+            executable = str(app["executable"]).casefold()
+            row = QFrame()
+            row.setObjectName("excludedAppRow")
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(16, 10, 16, 10)
+            row_layout.setSpacing(14)
+
+            icon_label = QLabel()
+            icon_label.setObjectName("excludedAppIcon")
+            icon_label.setFixedSize(38, 38)
+            icon_path = app.get("icon_path")
+            icon = (
+                self._app_icon_provider.icon(QFileInfo(icon_path))
+                if icon_path
+                else QIcon()
+            )
+            if icon.isNull():
+                icon_label.setObjectName("excludedAppFallbackIcon")
+                icon_label.setText(str(app["name"])[:1].upper())
+                icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            else:
+                icon_label.setPixmap(icon.pixmap(38, 38))
+
+            app_name = QLabel(str(app["name"]))
+            app_name.setObjectName("excludedAppName")
+            remove_button = QPushButton("×")
+            remove_button.setObjectName("removeExcludedAppButton")
+            remove_button.setFixedSize(34, 34)
+            remove_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            remove_button.setAccessibleName(
+                f"Remove {app['name']} from excluded apps"
+            )
+            remove_button.clicked.connect(
+                lambda _checked=False, target=executable: self._remove_excluded_app(target)
+            )
+
+            row_layout.addWidget(icon_label)
+            row_layout.addWidget(app_name, 1)
+            row_layout.addWidget(remove_button)
+            self.excluded_apps_rows_layout.addWidget(row)
+
+    def _add_excluded_app(self, item):
+        executable = str(item.data(Qt.ItemDataRole.UserRole) or "").casefold()
+        if not executable or executable in self._excluded_executables:
+            return
+        self._excluded_executables.add(executable)
+        self._render_excluded_apps()
+        self._filter_excluded_apps("")
+        self._on_excluded_apps(sorted(self._excluded_executables))
+        self.excluded_apps_search.clear()
+
+    def _remove_excluded_app(self, executable):
+        self._excluded_executables.discard(executable)
+        self._render_excluded_apps()
+        self._filter_excluded_apps(self.excluded_apps_search.text())
+        self._on_excluded_apps(sorted(self._excluded_executables))
 
     def _new_page(self, title, subtitle):
         page = QWidget()

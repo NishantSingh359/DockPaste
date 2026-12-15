@@ -64,6 +64,7 @@ from ui.notification_popup import OversizedItemPopup
 from ui.text_preview_dialog import TextPreviewDialog
 from ui.animations import EdgeFadeOpacityEffect, fade, parse_color
 from ui.theme_manager import ThemeManager, get_theme_value, set_active_theme
+from utils.installed_apps import discover_installed_apps
 from animation_config import (
     CHIP_CONTEXT_MENU_FADE_OUT_MS,
     CHIP_LAYOUT_ANIMATION_MS,
@@ -322,6 +323,7 @@ class MainWindow(QWidget):
         self.show_oversize_warning_enabled = True
         self.close_to_tray_enabled = True
         self.start_with_windows_enabled = False
+        self.excluded_apps = []
         self.chip_min_width = CHIP_MIN_WIDTH
         self.chip_max_width = CHIP_MAX_WIDTH
         self.history_retention_days = CLIPBOARD_HISTORY_RETENTION_DAYS
@@ -374,6 +376,7 @@ class MainWindow(QWidget):
         self.paste_controller = PasteController()
         self.dragdrop_handler = DragDropHandler(APP_STORAGE_DIR)
         self.clipboard_manager = ClipboardManager(APP_STORAGE_DIR)
+        self.clipboard_manager.set_excluded_apps(self.excluded_apps)
         self.dragdrop_handler.set_size_limit_enabled(self.prevent_oversize_items_enabled)
         self.clipboard_manager.set_size_limit_enabled(self.prevent_oversize_items_enabled)
         self._purge_expired_history()
@@ -1735,6 +1738,15 @@ class MainWindow(QWidget):
             self.scroll.set_scroll_speed(self.clip_scroll_speed)
         self._save_context_menu_settings()
 
+    def set_excluded_apps(self, executables):
+        self.excluded_apps = sorted({
+            Path(str(executable)).name.strip().casefold()
+            for executable in executables
+            if str(executable).strip()
+        })
+        self.clipboard_manager.set_excluded_apps(self.excluded_apps)
+        self._save_context_menu_settings()
+
     def set_show_on_hover_enabled(self, enabled):
         self.show_on_hover_enabled = bool(enabled)
         self._save_context_menu_settings()
@@ -1939,6 +1951,7 @@ class MainWindow(QWidget):
             self.show_oversize_warning_enabled = settings["show_oversize_warning_enabled"]
             self.close_to_tray_enabled = settings["close_to_tray_enabled"]
             self.start_with_windows_enabled = settings["start_with_windows_enabled"]
+            self.excluded_apps = settings["excluded_apps"]
             self.theme_name = self.theme_manager.get_theme(settings.get("theme", self.theme_name))["name"]
             self.theme = self.theme_manager.get_theme(self.theme_name)
             accent_options = self.theme.get("accent_options", [])
@@ -1985,6 +1998,7 @@ class MainWindow(QWidget):
                 "show_oversize_warning_enabled": self.show_oversize_warning_enabled,
                 "close_to_tray_enabled": self.close_to_tray_enabled,
                 "start_with_windows_enabled": self.start_with_windows_enabled,
+                "excluded_apps": self.excluded_apps,
                 "chip_min_width": self.chip_min_width,
                 "chip_max_width": self.chip_max_width,
                 "history_retention_days": self.history_retention_days,
@@ -2060,6 +2074,8 @@ class MainWindow(QWidget):
             ),
             selected_history_date=self._history_date_filter,
             history_retention_days=self.history_retention_days,
+            excluded_apps=self.excluded_apps,
+            available_apps=discover_installed_apps(),
             history_loading=self._history_loading,
             theme_name=self.theme_name,
             available_themes=self.theme_manager.available_themes(),
@@ -2095,6 +2111,7 @@ class MainWindow(QWidget):
             on_history_date=self.set_history_date_filter,
             on_history_retention_days=self.set_history_retention_days,
             on_clear_all_history=self.clear_all_history,
+            on_excluded_apps=self.set_excluded_apps,
             on_theme=self.set_theme,
             on_accent_color=self.set_accent_color,
             parent=None,

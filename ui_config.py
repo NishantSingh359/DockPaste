@@ -122,6 +122,12 @@ NAV_ICON_PATHS = {
         '<circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/>'
         '<circle cx="15" cy="8" r="1"/>'
     ),
+    "apps": (
+        '<rect x="4" y="4" width="6" height="6" rx="1"/>'
+        '<rect x="14" y="4" width="6" height="6" rx="1"/>'
+        '<rect x="4" y="14" width="6" height="6" rx="1"/>'
+        '<rect x="14" y="14" width="6" height="6" rx="1"/>'
+    ),
     "history": (
         '<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/>'
         '<path d="M12 7v5l3 2"/>'
@@ -411,6 +417,19 @@ def settings_stylesheet(palette):
         QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover {{ color: {p['text']}; background: {p['control_hover_background']}; border-color: {p['control_hover_border']}; }}
         QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{ border: {CONTROL_FOCUS_BORDER_WIDTH}px solid {p['control_focus_border']}; }}
         QLineEdit, QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {{ color: {p['text']}; selection-background-color: {p['accent']}; selection-color: {p['white']}; font-weight: {f['control_weight']}; }}
+        QFrame#excludedAppsSearchField {{ background: {p['excluded_apps_search_background']}; border: 1px solid {p['control_border']}; border-radius: 20px; min-height: 64px; }}
+        QLineEdit#excludedAppsSearch {{ color: {p['text']}; background: transparent; border: none; padding: 0; min-height: 40px; font-size: 20px; font-weight: 500; }}
+        QToolButton#excludedAppsClearButton {{ color: {p['secondary_text']}; background: transparent; border: none; border-radius: 15px; font-size: 26px; font-weight: 300; padding: 0; }}
+        QToolButton#excludedAppsClearButton:hover {{ color: {p['text']}; background: {p['surface_hover']}; }}
+        QListWidget#excludedAppsResults {{ color: {p['text']}; background: {p['surface']}; border: 1px solid {p['border']}; border-radius: 12px; outline: none; padding: 4px; }}
+        QListWidget#excludedAppsResults::item {{ color: {p['text']}; font-size: 18px; min-height: 50px; padding: 8px 12px; border-radius: 8px; }}
+        QListWidget#excludedAppsResults::item:hover, QListWidget#excludedAppsResults::item:selected {{ background: {p['surface_hover']}; }}
+        QFrame#excludedAppsDivider {{ background: {p['border']}; border: none; }}
+        QFrame#excludedAppRow {{ background: {p['surface']}; border: 1px solid {p['border']}; border-radius: 18px; }}
+        QLabel#excludedAppName {{ color: {p['text']}; font-size: 18px; font-weight: 500; }}
+        QLabel#excludedAppFallbackIcon {{ color: {p['white']}; background: {p['accent']}; border: none; border-radius: 9px; font-size: 18px; font-weight: 700; }}
+        QPushButton#removeExcludedAppButton {{ color: {p['secondary_text']}; background: {p['surface_hover']}; border: none; border-radius: 9px; font-size: 24px; padding: 0; padding-bottom: 3px; }}
+        QPushButton#removeExcludedAppButton:hover {{ color: {p['text']}; background: {p['control_hover_background']}; }}
         QScrollBar:vertical {{ background: {scrollbar_track}; width: {SCROLLBAR_WIDTH}px; margin: {SCROLLBAR_MARGIN[0]}px {SCROLLBAR_MARGIN[1]}px; border-radius: {SCROLLBAR_RADIUS}px; }}
         QScrollBar::handle:vertical {{ background: {scrollbar_thumb}; min-height: {SCROLLBAR_HANDLE_MIN_HEIGHT}px; border-radius: {SCROLLBAR_RADIUS}px; margin: 1px; }}
         QScrollBar::handle:vertical:hover, QScrollBar::handle:vertical:pressed {{ background: {scrollbar_thumb_hover}; }}

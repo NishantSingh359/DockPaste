@@ -163,6 +163,7 @@ class ClipboardManager(QObject):
         self._restore_rich_formats = {}
         self._restore_clipboard_formats = None
         self._rich_formats_by_image_path = {}
+        self.excluded_apps = set()
         self._image_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="copypin-image")
         self._image_lock = Lock()
         self._reserved_image_records = {}
@@ -237,6 +238,13 @@ class ClipboardManager(QObject):
     def set_size_limit_enabled(self, enabled):
         self.enforce_size_limit = bool(enabled)
         self.image_store.set_size_limit_enabled(enabled)
+
+    def set_excluded_apps(self, executables):
+        self.excluded_apps = {
+            os.path.basename(str(executable)).strip().casefold()
+            for executable in executables
+            if str(executable).strip()
+        }
 
     def ignore_image_capture(self, image_path):
         """Ignore clipboard copies of an image opened by an external viewer.
@@ -629,6 +637,16 @@ class ClipboardManager(QObject):
     @safe_slot("Failed to process clipboard change")
     def _process_clipboard_change(self):
         sequence = self._windows_clipboard_sequence_number()
+        owner_name = self._windows_clipboard_owner_name()
+        if owner_name and owner_name.casefold() in self.excluded_apps:
+            self._clipboard_image_epoch += 1
+            self._last_text = ""
+            self._last_image_cache_key = None
+            self._last_image_hash = None
+            self._clipboard_image_snapshot = None
+            self._clipboard_image_snapshot_hash = None
+            self._clipboard_rich_formats_snapshot = {}
+            return
         mime = self.clipboard.mimeData()
         html_link = self._single_copied_html_link(mime)
         has_image_payload = mime.hasImage()
@@ -643,7 +661,6 @@ class ClipboardManager(QObject):
         # Prefer actual clipboard image data over its source URL. Some browsers
         # expose only the source URL, handled by the remote image path below.
         if has_image_payload:
-            owner_name = self._windows_clipboard_owner_name()
             formats = tuple(
                 name.decode("utf-8", errors="replace") if isinstance(name, bytes) else str(name)
                 for name in mime.formats()

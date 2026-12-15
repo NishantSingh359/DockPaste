@@ -52,6 +52,14 @@ class SettingSpec:
                 return self.default
         elif self.kind is str:
             return value if isinstance(value, str) else self.default
+        elif self.kind is list:
+            if not isinstance(value, list):
+                return list(self.default)
+            return sorted({
+                item.strip().casefold()
+                for item in value
+                if isinstance(item, str) and item.strip()
+            })
         else:
             return self.default
 
@@ -79,6 +87,7 @@ SETTING_SPECS = {
     "show_oversize_warning_enabled": SettingSpec(bool, True),
     "close_to_tray_enabled": SettingSpec(bool, True),
     "start_with_windows_enabled": SettingSpec(bool, False),
+    "excluded_apps": SettingSpec(list, []),
     "chip_min_width": SettingSpec(
         int, CHIP_MIN_WIDTH, CHIP_WIDTH_MIN_LIMIT, CHIP_WIDTH_MAX_LIMIT
     ),
