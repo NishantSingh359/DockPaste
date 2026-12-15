@@ -72,7 +72,7 @@ I started DockPaste with no app development experience. The idea came to me, and
 ## Install on Windows
 
 1. Open the [latest GitHub release](https://github.com/NishantSingh359/DockPaste/releases).
-2. Download and run `DockPaste-Setup-v1.6.exe`.
+2. Download and run `DockPaste-Setup-v1.7.exe`.
 3. Follow the installer, then launch DockPaste from the Start menu or the optional desktop shortcut.
 
 DockPaste currently provides a Windows installer for 64-bit Windows 10 and Windows 11.

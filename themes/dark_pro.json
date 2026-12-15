@@ -3,7 +3,7 @@
   "display_name": "Dark Pro",
   "accent_options": ["#007AFF", "#9C00BF", "#6155F5", "#E49A00", "#0ABE75", "#7AB94D", "#00B5AD"],
   "settings": {
-    "background": "#0c0c0c",
+    "background": "#121212",
     "surface": "#202020",
     "surface_hover": "#303030",
     "border": "#272727",
@@ -12,7 +12,7 @@
     "control_hover_background": "#303030",
     "control_hover_border": "#303030",
     "control_focus_border": "#454545",
-    "scrollbar_track": "#0c0c0c",
+    "scrollbar_track": "#121212",
     "scrollbar_thumb": "#202020",
     "scrollbar_thumb_hover": "#444444",
     "text": "#dadada",
@@ -20,12 +20,12 @@
     "accent": "#007AFF",
     "danger": "#DE5C5C",
     "white": "#dadada",
-    "switch_off": "#303030",
+    "switch_off": "#323232",
     "switch_disabled": "#292929",
     "disabled_thumb": "#989898"
   },
   "shelf": {
-    "background": "#0c0c0c",
+    "background": "#121212",
     "border": "#272727",
     "shadow": "rgba(0, 0, 0, .5)"
   },
