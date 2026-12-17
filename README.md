@@ -66,7 +66,8 @@ I started DockPaste with no app development experience. The idea came to me, and
 ### History
 ![alt text](doc/settings3.png)
 
-
+### Excluded Apps
+![alt text](doc/settings4.png)
 
 ---
 ## Install on Windows

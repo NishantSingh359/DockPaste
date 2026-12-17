@@ -82,6 +82,33 @@ class ThumbnailLoadTask(QRunnable):
             self.signals.completed.emit(None)
 
 
+class OpenLinkIcon(QLabel):
+    """Clickable link icon that keeps its mouse events from reaching the chip."""
+
+    clicked = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._pressed = False
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._pressed = True
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            was_pressed = self._pressed
+            self._pressed = False
+            if was_pressed and self.rect().contains(event.position().toPoint()):
+                self.clicked.emit()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+
 class ChipContextMenu(QMenu):
     def __init__(self, parent=None, theme=None):
         super().__init__(parent)
@@ -328,13 +355,18 @@ class ChipWidget(QWidget):
             }}
         """)
 
-        self.open_icon = QLabel(self)
+        # Route clicks over the chip's content to its paste handler. The open
+        # link icon below is the only child with a separate action.
+        for content_label in (self.index_label, self.icon, self.title):
+            content_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+
+        self.open_icon = OpenLinkIcon(self)
         open_icon_size = int(chip_theme.get("open_icon_size", 18))
         self.open_icon.setFixedSize(open_icon_size, open_icon_size)
         self.open_icon.setAlignment(Qt.AlignCenter)
         self.open_icon.setCursor(Qt.PointingHandCursor)
         self.open_icon.setPixmap(self.load_open_icon_pixmap())
-        self.open_icon.mousePressEvent = self.open_link
+        self.open_icon.clicked.connect(self.open_link)
         self.open_icon.setVisible(self.kind == "LINK")
 
         self.layout.addWidget(self.index_label)
@@ -984,6 +1016,10 @@ class ChipWidget(QWidget):
         super().mouseMoveEvent(event)
 
     def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.LeftButton and self.kind == "LINK":
+            self._suppress_next_release = True
+            event.accept()
+            return
         if event.button() == Qt.LeftButton and self.kind == "IMG":
             self._deferred_click_timer.stop()
             self._suppress_next_release = True
@@ -1016,7 +1052,9 @@ class ChipWidget(QWidget):
             if self._suppress_next_release:
                 self._suppress_next_release = False
             elif not self._dragging and not self._is_deleting:
-                if self.kind == "IMG":
+                if self.kind == "LINK":
+                    self.paste_requested.emit(self.content)
+                elif self.kind == "IMG":
                     self._deferred_click_timer.start()
                 elif self.kind == "TEXT" and self.text_preview_enabled:
                     self._deferred_click_timer.start()
@@ -1198,9 +1236,6 @@ class ChipWidget(QWidget):
                 .replace("'", "&#39;")
         )
 
-    def open_link(self, event):
-        if event.button() == Qt.LeftButton and self.kind == "LINK":
+    def open_link(self):
+        if self.kind == "LINK":
             QDesktopServices.openUrl(QUrl(self.content))
-            event.accept()
-            return
-        event.ignore()

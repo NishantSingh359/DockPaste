@@ -1626,6 +1626,14 @@ class MainWindow(QWidget):
 
     @safe_slot("Failed to paste clipboard chip")
     def paste_clip(self, content):
+        target_window = self.paste_controller.foreground_window()
+        app_windows = {int(self.winId())}
+        if self._settings_dialog is not None and self._settings_dialog.isVisible():
+            app_windows.add(int(self._settings_dialog.winId()))
+        if target_window and int(target_window) not in app_windows:
+            self.last_target_window = target_window
+        target_window = self.last_target_window
+
         chip = self.chips_by_content.get(content)
         if chip and chip.kind == "IMG":
             clipboard_ready = self.clipboard_manager.set_image_for_paste(content, temporary=True)
@@ -1640,7 +1648,7 @@ class MainWindow(QWidget):
         show_duration = max(0, int(SHELF_SHOW_DURATION_MS))
         QTimer.singleShot(
             show_duration,
-            lambda: self.paste_controller.paste_text(content, self.last_target_window)
+            lambda: self.paste_controller.paste_text(content, target_window)
         )
         QTimer.singleShot(
             show_duration + 220,
