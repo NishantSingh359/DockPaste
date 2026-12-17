@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from PySide6.QtCore import (
+    QAbstractAnimation,
     Qt,
     QTimer,
     QPoint,
@@ -79,6 +80,7 @@ from animation_config import (
     MOTION_SHELF_MS,
     SHELF_SHOW_DURATION_MS,
     SHELF_HIDE_DURATION_MS,
+    SHELF_SHOW_OVERSHOOT,
     SHELF_CHIP_REVEAL_ENABLED,
     CHIP_SCROLL_SPEED,
     CHIP_SCROLL_SPEED_MIN,
@@ -391,9 +393,11 @@ class MainWindow(QWidget):
         self.clipboard_manager.path_copied.connect(self.add_clip)
         self.clipboard_manager.oversized_item_rejected.connect(self._show_oversized_item_popup)
 
-        self.animation = QPropertyAnimation(self, b"pos")
-        self.animation.setDuration(MOTION_SHELF_MS)
-        self.animation.setEasingCurve(QEasingCurve.OutCubic)
+        self.position_animation = QPropertyAnimation(self, b"pos", self)
+        self.opacity_animation = QPropertyAnimation(self, b"windowOpacity", self)
+        self.animation = QParallelAnimationGroup(self)
+        self.animation.addAnimation(self.position_animation)
+        self.animation.addAnimation(self.opacity_animation)
 
         self.setup_ui()
         self.update_screen_geometry()
@@ -2421,8 +2425,14 @@ class MainWindow(QWidget):
             self.auto_hide_timer.stop()
 
     def show_shelf(self, monitor_hint="cursor"):
+        was_open = self.is_open
         self.update_screen_geometry(monitor_hint)
         self.last_target_window = self.paste_controller.foreground_window()
+        if not was_open:
+            if not MOTION_ENABLED:
+                self.setWindowOpacity(1.0)
+            elif self.animation.state() != QAbstractAnimation.State.Running:
+                self.setWindowOpacity(0.0)
         self._is_hiding = False
         self._auto_hide_waiting_for_reentry = False
         if self.hide_reset_timer.isActive():
@@ -2438,13 +2448,20 @@ class MainWindow(QWidget):
 
         if SHELF_CHIP_REVEAL_ENABLED:
             self.reveal_chips()
+        show_easing = QEasingCurve(QEasingCurve.Type.OutBack)
+        show_easing.setOvershoot(SHELF_SHOW_OVERSHOOT)
         self.animate_to(
             self.open_pos,
             duration=SHELF_SHOW_DURATION_MS,
+            easing_curve=show_easing,
+            opacity_easing_curve=QEasingCurve.OutCubic,
+            opacity_target=1.0 if not was_open else None,
         )
 
     def hide_shelf(self, force=False):
         if self.is_shelf_pinned and not force:
+            return
+        if not self.is_open:
             return
 
         popup = self._active_chip_context_menu()
@@ -2462,7 +2479,8 @@ class MainWindow(QWidget):
         self.animate_to(
             self.hidden_pos,
             duration=hide_duration,
-            easing_curve=QEasingCurve.InOutCubic,
+            easing_curve=QEasingCurve.InCubic,
+            opacity_target=0.0,
         )
 
     def reveal_chips(self):
@@ -2525,23 +2543,41 @@ class MainWindow(QWidget):
         key_virtual_key = shelf_toggle_key_vk(shortcut)
         return True if key_virtual_key is None else key_is_down(key_virtual_key)
 
-    def animate_to(self, target, duration=None, easing_curve=QEasingCurve.OutCubic):
-        if self._target_pos == target:
+    def animate_to(
+        self,
+        target,
+        duration=None,
+        easing_curve=QEasingCurve.OutCubic,
+        opacity_target=None,
+        opacity_easing_curve=None,
+    ):
+        if self._target_pos == target and opacity_target is None:
             return
 
         self._target_pos = target
         if not MOTION_ENABLED:
             self.move(target)
+            if opacity_target is not None:
+                self.setWindowOpacity(opacity_target)
             return
 
         self.animation.stop()
         if duration is not None:
-            self.animation.setDuration(max(0, int(duration)))
+            animation_duration = max(0, int(duration))
         else:
-            self.animation.setDuration(MOTION_SHELF_MS)
-        self.animation.setEasingCurve(easing_curve)
-        self.animation.setStartValue(self.pos())
-        self.animation.setEndValue(target)
+            animation_duration = MOTION_SHELF_MS
+        self.position_animation.setDuration(animation_duration)
+        self.position_animation.setEasingCurve(easing_curve)
+        self.position_animation.setStartValue(self.pos())
+        self.position_animation.setEndValue(target)
+        self.opacity_animation.setDuration(animation_duration)
+        self.opacity_animation.setEasingCurve(
+            easing_curve if opacity_easing_curve is None else opacity_easing_curve
+        )
+        self.opacity_animation.setStartValue(self.windowOpacity())
+        self.opacity_animation.setEndValue(
+            self.windowOpacity() if opacity_target is None else opacity_target
+        )
         self.animation.start()
 
     def update_screen_geometry(self, monitor_hint="cursor"):

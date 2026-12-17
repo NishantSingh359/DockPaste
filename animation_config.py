@@ -3,9 +3,10 @@
 # -----------------------------------------------------------------------------
 
 MOTION_ENABLED = True
-MOTION_SHELF_MS = 350
-SHELF_SHOW_DURATION_MS = 500
-SHELF_HIDE_DURATION_MS = 500
+MOTION_SHELF_MS = 500
+SHELF_SHOW_DURATION_MS = 450
+SHELF_HIDE_DURATION_MS = 350
+SHELF_SHOW_OVERSHOOT = 1
 
 
 # -----------------------------------------------------------------------------

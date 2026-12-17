@@ -1,7 +1,7 @@
 {
   "name": "dark_pro",
   "display_name": "Dark Pro",
-  "accent_options": ["#007AFF", "#8600A4", "#6155F5", "#BE8000", "#0ABE75", "#7AB94D", "#00B5AD"],
+  "accent_options": ["#007AFF", "#6155F5", "#BE8000", "#0ABE75", "#7AB94D", "#00B5AD"],
   "settings": {
     "background": "#121212",
     "surface": "#202020",
