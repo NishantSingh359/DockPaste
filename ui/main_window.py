@@ -615,16 +615,20 @@ class MainWindow(QWidget):
         self._update_pin_filter_button()
         self._reload_with_filter_transition()
 
-    def _reload_with_filter_transition(self):
+    def _reload_with_filter_transition(self, clip_date=None):
         self._filter_transition_generation += 1
         transition_generation = self._filter_transition_generation
+        clip_date = clip_date or self._history_date_filter
         self._history_load_generation += 1
         self._history_render_generation += 1
         self._filter_transition_load_generation = None
         self._animate_filter_widgets(
             0.0,
             CLIP_FILTER_FADE_OUT_MS,
-            lambda: self._reload_history_after_filter_transition(transition_generation),
+            lambda: self._reload_history_after_filter_transition(
+                transition_generation,
+                clip_date,
+            ),
         )
 
     def _update_pin_filter_button(self):
@@ -667,10 +671,10 @@ class MainWindow(QWidget):
             shadow.setColor(parse_color(shelf.get("shadow", "rgba(0,0,0,0.4)")))
             self.pin_filter_button.setGraphicsEffect(shadow)
 
-    def _reload_history_after_filter_transition(self, transition_generation):
+    def _reload_history_after_filter_transition(self, transition_generation, clip_date):
         if transition_generation != self._filter_transition_generation:
             return
-        self._request_history_load(self._history_date_filter)
+        self._request_history_load(clip_date)
         self._filter_transition_load_generation = self._history_load_generation
 
     def _animate_filter_widgets(
@@ -911,7 +915,8 @@ class MainWindow(QWidget):
         clip_date = clip_date or date.today().isoformat()
         if clip_date == self._history_date_filter:
             return
-        self._request_history_load(clip_date)
+        self._history_date_filter = clip_date
+        self._reload_with_filter_transition(clip_date)
 
     def _request_history_load(self, clip_date):
         clip_date = clip_date or date.today().isoformat()
