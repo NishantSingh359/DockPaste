@@ -34,6 +34,7 @@ FONT = {
     "setting_description_weight": 500,
     "control_size": 16,
     "control_weight": 500,
+    "history_date_size": 20,
 }
 
 # Settings navigation, pages, and cards.
@@ -53,6 +54,9 @@ NAV_ROW_SPACING = 12
 NAV_ICON_SIZE = 24
 NAV_ICON_VIEWBOX_SIZE = 24
 NAV_ICON_STROKE_WIDTH = 2
+SETTING_FEATURE_ICON_SIZE = 25
+SETTING_FEATURE_ICON_SPACING = 16
+SETTING_FEATURE_ICON_STROKE_WIDTH = 1.8
 NAV_ROW_INSET = (2, 1, -2, -1)
 NAV_ROW_RADIUS = 8
 
@@ -98,6 +102,7 @@ SETTINGS_SCROLL_STEP = 28
 HISTORY_RENDER_BATCH_SIZE = 3
 HISTORY_RENDER_INTERVAL_MS = 8
 HISTORY_RENDER_PAGE_SIZE = 32
+HISTORY_DATE_VALUE_RIGHT_PADDING = 12
 
 SWITCH_SIZE = (42, 24)
 SWITCH_TRACK_RADIUS = 11
@@ -137,6 +142,78 @@ NAV_ICON_PATHS = {
         '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/>'
         '<path d="M12 8h.01" stroke-width="3"/>'
     ),
+}
+
+# Semantic line icons used beside individual settings and feature rows.
+SETTING_FEATURE_ICON_PATHS = {
+    "hover": '<path d="M5 3l13 10-6.5 1.1L9 20z"/>',
+    "click": '<path d="M5 3l13 10-6.5 1.1L9 20z"/><path d="M17 3v4m-2-2h4"/>',
+    "hide": '<path d="M4 4h16v16H4z"/><path d="m8 12 3 3 5-6"/>',
+    "drag": '<path d="M12 3v18m-9-9h18"/><path d="m9 6 3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/>',
+    "filter": '<path d="M4 5h16l-6.5 7.3v5.2l-3 1.5v-6.7z"/>',
+    "tray": '<path d="M3 18h18v-5h-5l-2 2h-4l-2-2H3z"/><path d="M12 3v8m-3-3 3 3 3-3"/>',
+    "startup": '<rect x="3" y="4" width="13" height="16" rx="2"/><path d="M10 12h10m-4-4 4 4-4 4"/>',
+    "text": '<path d="M4 6h16M4 11h16M4 16h10"/><path d="M17 15v5m-2-2.5h4"/>',
+    "image": '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',
+    "image_skip": '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 17 5-5 4 4m3-2 3 3M16 7l4 4m0-4-4 4"/>',
+    "warning": '<path d="m12 3 9 17H3z"/><path d="M12 9v4m0 3h.01"/>',
+    "index": '<path d="M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10"/>',
+    "palette": '<path d="M12 3a9 9 0 1 0 0 18h1.4a2 2 0 0 0 1.4-3.4 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-4.8-4-8.7-9-8.7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/>',
+    "keyboard": '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.01M9 9h.01M12 9h.01M15 9h.01M18 9h.01M6 12h.01M9 12h.01M12 12h.01M15 12h.01M18 12h.01M8 15h8"/>',
+    "scroll": '<path d="M8 4 5 7l3 3M5 7h8m3 13 3-3-3-3m3 3h-8"/>',
+    "width_min": '<path d="M3 7v10M21 7v10M7 12h10M10 9l-3 3 3 3m4-6 3 3-3 3"/>',
+    "width_max": '<path d="M3 7v10M21 7v10M8 12h8M8 9l-3 3 3 3m8-6 3 3-3 3"/>',
+    "shelf_width": '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3m-6-9h12m-3-3 3 3-3 3m-6-6-3 3 3 3"/>',
+    "margin": '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M12 3v4m0 10v4M3 12h4m10 0h4"/>',
+    "calendar": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5h.01M12 15h.01M15 15h.01M9 18h.01"/>',
+    "history": '<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/>',
+    "trash": '<path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"/>',
+    "coffee": '<path d="M4 8h13v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2M8 3v2m5-2v2"/>',
+    "network": '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m9 11 6-4m-6 6 6 4"/>',
+    "branch": '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="17" r="2"/><path d="M6 7v10m12-2v-3a4 4 0 0 0-4-4H6"/>',
+    "monitor": '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+    "database": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    "code": '<path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-10-2 12"/>',
+    "theme": '<path d="M12 3a9 9 0 1 0 0 18h1.4a2 2 0 0 0 1.4-3.4 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-4.8-4-8.7-9-8.7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/>',
+    "accent": '<path d="M12 3c-3 4-6 7.1-6 11a6 6 0 0 0 12 0c0-3.9-3-7-6-11z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+    "shelf_position": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M5 7h14M5 17h14"/><path d="m8 10 2 2-2 2m8-4-2 2 2 2"/>',
+    "search": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+    "settings": '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+}
+
+SETTING_FEATURE_ICON_NAMES = {
+    "Show Shelf on Hover": "hover",
+    "Show Shelf on Click": "click",
+    "Hide Shelf After Pasting": "hide",
+    "Highlight Shelf While Dragging": "drag",
+    "Show Clip Type Filter": "filter",
+    "Keep Running When Closed": "tray",
+    "Start With Windows": "startup",
+    "Preview Text on Double-Click": "text",
+    "Open Images on Double-Click": "image",
+    "Skip Image Over 5 MB": "image_skip",
+    "Warn When an Image Is Skipped": "warning",
+    "Show Clip Indexes": "index",
+    "Show Color Previews": "palette",
+    "Pin/Unpin Shelf Shortcut": "keyboard",
+    "Clip Scroll Speed": "scroll",
+    "Minimum Clip Width": "width_min",
+    "Maximum Clip Width": "width_max",
+    "Shelf Width": "shelf_width",
+    "Shelf Edge Margin": "margin",
+    "Themes": "theme",
+    "Accent Color": "accent",
+    "Shelf Position": "shelf_position",
+    "Search installed apps": "search",
+    "Browse Copy Date": "calendar",
+    "Keep History For": "history",
+    "Clear All History": "trash",
+    "Buy Me a Coffee": "coffee",
+    "LinkedIn": "network",
+    "GitHub": "branch",
+    "Platform": "monitor",
+    "Your Data": "database",
+    "Open Source": "code",
 }
 
 THEME_PICKER = {
@@ -397,7 +474,7 @@ def settings_stylesheet(palette):
         QFrame#settingsCard {{ background: {p['surface']}; border: {SETTINGS_CARD_BORDER_WIDTH}px solid {p['border']}; border-radius: {CARD_RADIUS}px; }}
         QLabel#browseDateTitle {{ color: {p['text']}; font-size: {f['setting_title_size']}px; font-weight: {f['setting_title_weight']}; }}
         QLabel#browseDateDescription {{ color: {p['secondary_text']}; font-size: {f['setting_description_size']}px; font-weight: {f['setting_description_weight']}; }}
-        QLabel#browseDateValue {{ color: {p['text']}; font-size: 16px; font-weight: 500; padding-right: 2px; }}
+        QLabel#browseDateValue {{ color: {p['text']}; font-size: {f['history_date_size']}px; font-weight: 500; padding-right: {HISTORY_DATE_VALUE_RIGHT_PADDING}px; }}
         QFrame#rowSeparator {{ background: {p['border']}; border: none; }}
         QPushButton#clearHistoryButton {{ color: {p['danger']}; background: {p['control_background']}; border: {BUTTON_BORDER_WIDTH}px solid {p['border']}; border-radius: {CLEAR_BUTTON_RADIUS}px; padding: {CLEAR_BUTTON_PADDING[0]}px {CLEAR_BUTTON_PADDING[1]}px; font-size: {f['control_size']}px; font-weight: {f['control_weight']}; }}
         QPushButton#clearHistoryButton:hover {{ background: {p['control_hover_background']}; border-color: {p['danger']}; }}

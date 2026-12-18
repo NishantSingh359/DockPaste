@@ -135,6 +135,41 @@ class SettingsNavIcon(QWidget):
         renderer.render(painter, self.rect())
 
 
+class SettingFeatureIcon(QWidget):
+    """Small theme-aware line icon for an individual settings feature."""
+
+    def __init__(self, icon_name, palette, parent=None):
+        super().__init__(parent)
+        self.icon_name = icon_name
+        self._color = QColor(palette["text"])
+        self.setFixedSize(
+            appearance.SETTING_FEATURE_ICON_SIZE,
+            appearance.SETTING_FEATURE_ICON_SIZE,
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def set_color(self, color):
+        self._color = QColor(color)
+        self.update()
+
+    def paintEvent(self, event):
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" '
+            f'viewBox="0 0 24 24" fill="none" stroke="{self._color.name()}" '
+            f'stroke-width="{appearance.SETTING_FEATURE_ICON_STROKE_WIDTH}" '
+            'stroke-linecap="round" stroke-linejoin="round">'
+            + appearance.SETTING_FEATURE_ICON_PATHS.get(
+                self.icon_name,
+                appearance.SETTING_FEATURE_ICON_PATHS["settings"],
+            )
+            + '</svg>'
+        )
+        renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        renderer.render(painter, self.rect())
+
+
 class ThemeOptionButton(QPushButton):
     """Theme preview swatch with a clear selected outline and label."""
 
@@ -438,7 +473,15 @@ class HistoryDateSlider(QSlider):
         center_y = groove.center().y()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(self._date_palette["secondary_text"]), 8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        line_color = self._date_palette.get(
+            "history_slider_line",
+            self._date_palette["secondary_text"],
+        )
+        dot_color = self._date_palette.get(
+            "history_slider_dots",
+            self._date_palette["secondary_text"],
+        )
+        painter.setPen(QPen(QColor(line_color), 8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawLine(QPoint(round(left), center_y), QPoint(round(right), center_y))
         painter.setPen(Qt.PenStyle.NoPen)
         span = self.maximum() - self.minimum()
@@ -447,7 +490,7 @@ class HistoryDateSlider(QSlider):
             x = left + ratio * (right - left)
             active = index == self.value()
             radius = 12 if active else 8
-            color = self._date_palette["accent"] if active else self._date_palette["secondary_text"]
+            color = self._date_palette["accent"] if active else dot_color
             painter.setBrush(QColor(color))
             painter.drawEllipse(QPoint(round(x), center_y), radius, radius)
 
@@ -761,9 +804,7 @@ class SettingsDialog(QDialog):
         theme_card_layout = theme_card.layout()
         theme_card_layout.setContentsMargins(*appearance.THEME_PICKER["card_margins"])
         theme_card_layout.setSpacing(appearance.THEME_PICKER["section_gap"])
-        themes_heading = QLabel("Themes")
-        themes_heading.setObjectName("appearanceSectionTitle")
-        theme_card_layout.addWidget(themes_heading)
+        theme_card_layout.addWidget(self._section_heading("Themes"))
         themes_row = QHBoxLayout()
         themes_row.setSpacing(appearance.THEME_PICKER["row_spacing"])
         themes_row.setAlignment(Qt.AlignmentFlag.AlignHCenter)
@@ -793,9 +834,7 @@ class SettingsDialog(QDialog):
         )
         theme_card_layout.addLayout(themes_row)
         theme_card_layout.addSpacing(appearance.THEME_PICKER["accent_section_gap"])
-        accent_heading = QLabel("Accent Color")
-        accent_heading.setObjectName("appearanceSectionTitle")
-        theme_card_layout.addWidget(accent_heading)
+        theme_card_layout.addWidget(self._section_heading("Accent Color"))
         accents_row = QHBoxLayout()
         accents_row.setSpacing(appearance.ACCENT_PICKER["row_spacing"])
         accents_row.setAlignment(Qt.AlignmentFlag.AlignHCenter)
@@ -827,15 +866,13 @@ class SettingsDialog(QDialog):
         theme_card_layout.addLayout(accents_row)
 
         shelf_position_card = self._card(appearance_page)
-        shelf_position_heading = QLabel("Shelf Position")
-        shelf_position_heading.setObjectName("appearanceSectionTitle")
         shelf_position_card.layout().setContentsMargins(
             *appearance.SHELF_POSITION_PICKER["card_margins"]
         )
         shelf_position_card.layout().setSpacing(
             appearance.SHELF_POSITION_PICKER["section_gap"]
         )
-        shelf_position_card.layout().addWidget(shelf_position_heading)
+        shelf_position_card.layout().addWidget(self._section_heading("Shelf Position"))
         position_row = QHBoxLayout()
         position_row.setSpacing(appearance.SHELF_POSITION_PICKER["row_spacing"])
         position_row.setAlignment(Qt.AlignmentFlag.AlignHCenter)
@@ -938,8 +975,22 @@ class SettingsDialog(QDialog):
         date_title.setObjectName("browseDateTitle")
         date_description = QLabel("Adjust slider and see the copied history.")
         date_description.setObjectName("browseDateDescription")
-        date_row_layout.addWidget(date_title)
-        date_row_layout.addWidget(date_description)
+        date_heading = QWidget()
+        date_heading_layout = QHBoxLayout(date_heading)
+        date_heading_layout.setContentsMargins(0, 0, 0, 0)
+        date_heading_layout.setSpacing(appearance.SETTING_FEATURE_ICON_SPACING)
+        date_heading_layout.addWidget(
+            self._feature_icon("Browse Copy Date"),
+            0,
+            Qt.AlignmentFlag.AlignTop,
+        )
+        date_heading_text = QVBoxLayout()
+        date_heading_text.setContentsMargins(0, 0, 0, 0)
+        date_heading_text.setSpacing(appearance.SETTING_TEXT_SPACING)
+        date_heading_text.addWidget(date_title)
+        date_heading_text.addWidget(date_description)
+        date_heading_layout.addLayout(date_heading_text, 1)
+        date_row_layout.addWidget(date_heading)
         date_row_layout.addSpacing(2)
         date_row_layout.addWidget(date_control)
         self._add_row(history_card, date_row)
@@ -990,6 +1041,7 @@ class SettingsDialog(QDialog):
         search_field_layout = QHBoxLayout(self.excluded_apps_search_field)
         search_field_layout.setContentsMargins(18, 0, 10, 0)
         search_field_layout.setSpacing(8)
+        search_field_layout.addWidget(self._feature_icon("Search installed apps"))
         search_field_layout.addWidget(self.excluded_apps_search, 1)
         self.excluded_apps_clear_button = QToolButton()
         self.excluded_apps_clear_button.setObjectName("excludedAppsClearButton")
@@ -1309,6 +1361,25 @@ class SettingsDialog(QDialog):
         page_layout.addSpacing(appearance.PAGE_DESCRIPTION_GAP)
         return page
 
+    def _feature_icon(self, title):
+        icon_name = appearance.SETTING_FEATURE_ICON_NAMES.get(title, "settings")
+        return SettingFeatureIcon(icon_name, self._theme_palette)
+
+    def _section_heading(self, title):
+        heading = QWidget()
+        layout = QHBoxLayout(heading)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(appearance.SETTING_FEATURE_ICON_SPACING)
+        layout.addWidget(
+            self._feature_icon(title),
+            0,
+            Qt.AlignmentFlag.AlignVCenter,
+        )
+        label = QLabel(title)
+        label.setObjectName("appearanceSectionTitle")
+        layout.addWidget(label, 1)
+        return heading
+
     def _add_nav_item(self, icon_name, title):
         item = QListWidgetItem()
         item.setSizeHint(QSize(*appearance.NAV_ITEM_SIZE))
@@ -1389,7 +1460,7 @@ class SettingsDialog(QDialog):
         row = QWidget()
         layout = QHBoxLayout(row)
         layout.setContentsMargins(*appearance.SETTING_ROW_MARGINS)
-        layout.setSpacing(appearance.SETTING_ROW_SPACING)
+        layout.setSpacing(0)
         text_layout = QVBoxLayout()
         text_layout.setContentsMargins(*appearance.SETTING_TEXT_MARGINS)
         text_layout.setSpacing(appearance.SETTING_TEXT_SPACING)
@@ -1400,7 +1471,14 @@ class SettingsDialog(QDialog):
         detail.setWordWrap(True)
         text_layout.addWidget(label)
         text_layout.addWidget(detail)
+        layout.addWidget(
+            self._feature_icon(title),
+            0,
+            Qt.AlignmentFlag.AlignVCenter,
+        )
+        layout.addSpacing(appearance.SETTING_FEATURE_ICON_SPACING)
         layout.addLayout(text_layout, 1)
+        layout.addSpacing(appearance.SETTING_ROW_SPACING)
         layout.addWidget(checkbox, 0, Qt.AlignVCenter)
         self._add_row(card, row)
         return checkbox
@@ -1418,7 +1496,7 @@ class SettingsDialog(QDialog):
         row = QWidget()
         layout = QHBoxLayout(row)
         layout.setContentsMargins(*appearance.SETTING_ROW_MARGINS)
-        layout.setSpacing(appearance.SETTING_ROW_SPACING)
+        layout.setSpacing(0)
         text_layout = QVBoxLayout()
         text_layout.setContentsMargins(*appearance.SETTING_TEXT_MARGINS)
         text_layout.setSpacing(appearance.SETTING_TEXT_SPACING)
@@ -1429,7 +1507,14 @@ class SettingsDialog(QDialog):
         detail.setWordWrap(True)
         text_layout.addWidget(label)
         text_layout.addWidget(detail)
+        layout.addWidget(
+            self._feature_icon(title),
+            0,
+            Qt.AlignmentFlag.AlignVCenter,
+        )
+        layout.addSpacing(appearance.SETTING_FEATURE_ICON_SPACING)
         layout.addLayout(text_layout, 1)
+        layout.addSpacing(appearance.SETTING_ROW_SPACING)
         control.setMinimumWidth(appearance.CONTROL_MIN_WIDTH)
         layout.addWidget(control, 0, Qt.AlignVCenter)
         self._add_row(card, row)
@@ -1460,6 +1545,8 @@ class SettingsDialog(QDialog):
             row.set_colors(QColor(p["accent"]), QColor(p["surface_hover"]), QColor(p["text"]))
         for icon in self.findChildren(SettingsNavIcon):
             icon.set_colors(QColor(p["accent"]), QColor(p["white"]))
+        for icon in self.findChildren(SettingFeatureIcon):
+            icon.set_color(QColor(p["text"]))
         for switch in self.findChildren(MacSwitch):
             switch.set_colors(
                 QColor(p["accent"]),

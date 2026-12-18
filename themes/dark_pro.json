@@ -16,6 +16,8 @@
     "scrollbar_track": "#121212",
     "scrollbar_thumb": "#202020",
     "scrollbar_thumb_hover": "#444444",
+    "history_slider_line": "#555555",
+    "history_slider_dots": "#909090",
     "text": "#dadada",
     "secondary_text": "#909090",
     "accent": "#007AFF",
