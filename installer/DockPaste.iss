@@ -1,5 +1,5 @@
 #define MyAppName "DockPaste"
-#define MyAppVersion "v1.7"
+#define MyAppVersion "v1.8"
 #define MyAppExeName "DockPaste.exe"
 
 [Setup]
