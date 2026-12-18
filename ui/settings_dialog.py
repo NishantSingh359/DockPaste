@@ -737,10 +737,6 @@ class SettingsDialog(QDialog):
         self.close_to_tray = self._add_switch(
             general_card, "Keep Running When Closed", "Keep clipboard monitoring active from the system tray.", close_to_tray, on_close_to_tray
         )
-        self.close_to_tray.setToolTip(
-            "Closing the shelf hides it in the system tray and keeps clipboard monitoring active. "
-            "The current history is cleared when the shelf is closed. Use Exit in the tray menu to quit."
-        )
         self.start_with_windows = self._add_switch(
             general_card, "Start With Windows", "Open DockPaste automatically when you sign in.", start_with_windows, on_start_with_windows
         )
@@ -1380,17 +1376,16 @@ class SettingsDialog(QDialog):
         page.layout().addWidget(card)
         return card
 
-    def _switch(self, title, description, checked, callback):
+    def _switch(self, title, checked, callback):
         checkbox = MacSwitch(self._theme_palette)
         checkbox.setObjectName("settingsSwitch")
         checkbox.setChecked(bool(checked))
         checkbox.setAccessibleName(title)
-        checkbox.setToolTip(description)
         checkbox.toggled.connect(callback)
         return checkbox
 
     def _add_switch(self, card, title, description, checked, callback):
-        checkbox = self._switch(title, description, checked, callback)
+        checkbox = self._switch(title, checked, callback)
         row = QWidget()
         layout = QHBoxLayout(row)
         layout.setContentsMargins(*appearance.SETTING_ROW_MARGINS)
@@ -1469,7 +1464,7 @@ class SettingsDialog(QDialog):
             switch.set_colors(
                 QColor(p["accent"]),
                 QColor(p["switch_off"]),
-                QColor(p["border"]),
+                QColor(p["switch_off_border"]),
                 QColor(p["white"]),
                 QColor(p["switch_disabled"]),
             )
@@ -1501,11 +1496,6 @@ class SettingsDialog(QDialog):
     def _update_click_setting_availability(self, hover_enabled):
         click_enabled = not bool(hover_enabled)
         self.show_on_click.setEnabled(click_enabled)
-        self.show_on_click.setToolTip(
-            "Turn off Show Shelf on Hover to configure click activation."
-            if not click_enabled
-            else "Reveal the shelf when you left-click the configured screen edge."
-        )
 
     def _select_accent_color(self, color, callback):
         self._accent_color = color
@@ -1584,7 +1574,7 @@ class MacSwitch(QCheckBox):
         super().__init__(parent)
         self._on_color = QColor(palette["accent"])
         self._off_color = QColor(palette["switch_off"])
-        self._border_color = QColor(palette["border"])
+        self._border_color = QColor(palette["switch_off_border"])
         self._thumb_color = QColor(palette["white"])
         self._disabled_color = QColor(palette["switch_disabled"])
         self._disabled_thumb_color = QColor(palette["disabled_thumb"])
@@ -1640,7 +1630,7 @@ class MacSwitch(QCheckBox):
             thumb_color = self._thumb_color
         else:
             track_color = self._disabled_color
-            border_color = self._disabled_color
+            border_color = self._border_color
             thumb_color = self._disabled_thumb_color
         painter.setPen(QPen(border_color, appearance.SWITCH_BORDER_WIDTH))
         painter.setBrush(track_color)
