@@ -195,6 +195,7 @@ class ChipWidget(QWidget):
     image_opening = Signal(str)
     text_preview_requested = Signal(str)
     favicon_loaded = Signal(bytes)
+    thumbnail_ready = Signal()
 
     def __init__(
         self,
@@ -695,9 +696,11 @@ class ChipWidget(QWidget):
         self._thumbnail_task = None
         if image is None or image.isNull():
             self.icon.setText("I")
+            self.thumbnail_ready.emit()
             return
         self._thumbnail_image = image
         self.set_image_thumb()
+        self.thumbnail_ready.emit()
 
     def domain(self):
         return urlparse(self.content).netloc.removeprefix("www.").lower()

@@ -673,15 +673,26 @@ class MainWindow(QWidget):
         self._request_history_load(self._history_date_filter)
         self._filter_transition_load_generation = self._history_load_generation
 
-    def _animate_filter_widgets(self, end, duration, finished=None):
-        for animation in self._filter_transition_animations:
-            animation.stop()
-            animation.deleteLater()
-        self._filter_transition_animations = []
-        widgets = list(self.chips_by_content.values())
-        widgets.extend(self._history_placeholders.values())
-        if self.empty_state_widget.isVisible():
-            widgets.append(self.empty_state_widget)
+    def _animate_filter_widgets(
+        self,
+        end,
+        duration,
+        finished=None,
+        widgets=None,
+        stop_existing=True,
+    ):
+        if stop_existing:
+            for animation in self._filter_transition_animations:
+                animation.stop()
+                animation.deleteLater()
+            self._filter_transition_animations = []
+        if widgets is None:
+            widgets = list(self.chips_by_content.values())
+            widgets.extend(self._history_placeholders.values())
+            if self.empty_state_widget.isVisible():
+                widgets.append(self.empty_state_widget)
+        else:
+            widgets = list(widgets)
         if not MOTION_ENABLED or duration <= 0 or not widgets:
             for widget in widgets:
                 effect = widget.graphicsEffect()
@@ -736,13 +747,62 @@ class MainWindow(QWidget):
             self._filter_transition_animations.append(animation)
             animation.start()
 
+    def _set_filter_widget_opacity(self, widget, opacity):
+        effect = widget.graphicsEffect()
+        if not isinstance(effect, QGraphicsOpacityEffect):
+            effect = (
+                EdgeFadeOpacityEffect(widget)
+                if isinstance(widget, ChipWidget)
+                else QGraphicsOpacityEffect(widget)
+            )
+            widget.setGraphicsEffect(effect)
+        if isinstance(effect, EdgeFadeOpacityEffect):
+            effect.base_opacity = opacity
+        else:
+            effect.setOpacity(opacity)
+
+    def _reveal_filter_chip(self, chip, transition_generation):
+        if transition_generation != self._filter_transition_generation:
+            return
+        if self.chips_by_content.get(chip.content) is not chip:
+            return
+        self._animate_filter_widgets(
+            1.0,
+            CLIP_FILTER_FADE_IN_MS,
+            widgets=[chip],
+            stop_existing=False,
+        )
+
     def _finish_filter_transition(self):
         if self._filter_transition_load_generation != self._history_load_generation:
             return
         self._filter_transition_load_generation = None
+        if not MOTION_ENABLED or CLIP_FILTER_FADE_IN_MS <= 0:
+            self._animate_filter_widgets(1.0, CLIP_FILTER_FADE_IN_MS)
+            return
+        transition_generation = self._filter_transition_generation
+        reveal_now = []
+        for chip in self.chips_by_content.values():
+            self._set_filter_widget_opacity(chip, 0.0)
+            if chip.kind == "IMG" and chip._thumbnail_task is not None:
+                chip.thumbnail_ready.connect(
+                    lambda current=chip, generation=transition_generation: self._reveal_filter_chip(
+                        current,
+                        generation,
+                    )
+                )
+            else:
+                reveal_now.append(chip)
+
+        reveal_now.extend(self._history_placeholders.values())
+        if self.empty_state_widget.isVisible():
+            self._set_filter_widget_opacity(self.empty_state_widget, 0.0)
+            reveal_now.append(self.empty_state_widget)
         self._animate_filter_widgets(
             1.0,
             CLIP_FILTER_FADE_IN_MS,
+            widgets=reveal_now,
+            stop_existing=False,
         )
 
     def resizeEvent(self, event):
@@ -1275,6 +1335,15 @@ class MainWindow(QWidget):
         chip.context_action_triggered.connect(self.keep_shelf_open_after_context_action)
         self.chips_by_content[content] = chip
         self._clip_dates_by_content.setdefault(content, self._history_date_filter)
+        if (
+            bulk
+            and self._filter_transition_load_generation == self._history_load_generation
+            and MOTION_ENABLED
+            and CLIP_FILTER_FADE_IN_MS > 0
+        ):
+            effect = EdgeFadeOpacityEffect(chip)
+            effect.base_opacity = 0.0
+            chip.setGraphicsEffect(effect)
         if bulk:
             if _layout_index is None:
                 _layout_index = max(0, self.chip_layout.count() - 1)
